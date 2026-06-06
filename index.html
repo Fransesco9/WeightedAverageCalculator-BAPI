@@ -171,25 +171,8 @@
 </div>
 
 <!-- API Auto-Sync Status Bar (shows only when API key saved) -->
-<div id="api-sync-bar" class="hidden mb-3 rounded-xl px-3 py-2 flex justify-between items-center" style="background:var(--card2);border:1px solid var(--border)">
-    <div class="flex items-center gap-2">
-        <span id="api-sync-dot" class="pulse"></span>
-        <div>
-            <p id="api-sync-label" class="text-[10px] font-bold" style="color:var(--text)">Binance API</p>
-            <p id="api-sync-sub" class="text-[9px]" style="color:var(--text-dim)">لم يتم المزامنة بعد</p>
-        </div>
-    </div>
-    <div class="flex items-center gap-2">
-        <select id="api-auto-interval" onchange="setApiAutoInterval()" class="text-[9px] font-bold rounded-lg" style="width:auto;padding:4px 8px;font-size:9px">
-            <option value="0">يدوي</option>
-            <option value="5">كل 5 د</option>
-            <option value="15" selected>كل 15 د</option>
-            <option value="30">كل 30 د</option>
-            <option value="60">كل ساعة</option>
-        </select>
-        <button onclick="manualApiSync()" id="api-sync-btn" class="text-[9px] font-black px-3 py-1.5 rounded-lg" style="background:var(--yellow);color:#000">↻ Sync</button>
-    </div>
-</div>
+<!-- Price auto-sync bar removed in CSV mode — use SYNC button per coin -->
+<div id="api-sync-bar" class="hidden"></div>
 
 <!-- Coin view -->
 <div id="coin-header-ui">
@@ -297,7 +280,7 @@
 <div class="grid grid-cols-2 gap-2 mt-6 action-btn">
     <button onclick="exportJSON()" class="card py-3 text-[10px] uppercase font-bold" style="border:1px solid #1d3461;color:#5b8dd9">💾 Backup</button>
     <button onclick="triggerRestore()" class="card py-3 text-[10px] uppercase font-bold" style="border:1px solid #1a3d2e;color:#2ebd85">📂 Restore</button>
-    <button onclick="openBinanceModal()" class="card py-3 text-[10px] uppercase font-bold col-span-2" style="border:1px solid #3d3000;color:var(--yellow)">⚡ Import from Binance API</button>
+    <button onclick="openBinanceModal()" class="card py-3 text-[10px] uppercase font-bold col-span-2" style="border:1px solid #3d3000;color:var(--yellow)">📂 Import from Binance CSV</button>
     <button onclick="screenshotMode()" class="card py-3 text-[10px] uppercase font-bold col-span-2">📷 Snapshot Mode</button>
 </div>
 <input type="file" id="restore-file" class="hidden" accept=".json" onchange="importJSON(event)">
@@ -323,175 +306,139 @@
 </div>
 
 <!-- ══════════════════════════════════════════ -->
-<!-- Binance API Modal                        -->
+<!-- CSV Import Modal                         -->
 <!-- ══════════════════════════════════════════ -->
 <div id="binance-modal" class="modal-overlay hidden" onclick="closeBinanceModal(event)">
-    <div class="modal-panel" style="max-height:90vh">
+    <div class="modal-panel" style="max-height:92vh">
 
         <!-- Header -->
         <div class="flex justify-between items-center mb-4">
-            <h2 class="text-base font-black">⚡ Binance Import</h2>
+            <h2 class="text-base font-black">📂 استيراد من Binance</h2>
             <button onclick="document.getElementById('binance-modal').classList.add('hidden')" class="text-2xl leading-none" style="color:var(--text-dim)">×</button>
         </div>
 
-        <!-- Tabs: Import / Guide -->
-        <div class="flex gap-0 mb-4 rounded-xl overflow-hidden" style="border:1px solid var(--border)">
-            <button id="bn-tab-import" onclick="setBnTab('import')" class="flex-1 py-2 text-xs font-bold transition-all" style="background:var(--yellow);color:#000">🔑 Import</button>
-            <button id="bn-tab-guide" onclick="setBnTab('guide')" class="flex-1 py-2 text-xs font-bold transition-all" style="background:transparent;color:var(--text-dim)">📖 كيف تحصل على API</button>
+        <!-- Tabs -->
+        <div class="flex rounded-xl overflow-hidden mb-4" style="border:1px solid var(--border)">
+            <button id="bn-tab-import" onclick="setBnTab('import')" class="flex-1 py-2 text-xs font-bold" style="background:var(--yellow);color:#000">📂 استيراد CSV</button>
+            <button id="bn-tab-guide" onclick="setBnTab('guide')" class="flex-1 py-2 text-xs font-bold" style="background:transparent;color:var(--text-dim)">📖 كيف أصدّر CSV</button>
         </div>
 
         <!-- ── IMPORT PANEL ── -->
         <div id="bn-panel-import">
-            <!-- Security notice -->
-            <div class="rounded-xl p-3 mb-4 text-xs" style="background:rgba(252,213,53,0.08);border:1px solid rgba(252,213,53,0.25)">
-                <p class="font-black mb-1" style="color:var(--yellow)">⚠️ تنبيه أمني</p>
-                <p style="color:var(--text-dim)">استخدم <strong style="color:var(--text)">Read Only</strong> فقط عند إنشاء الـ API Key. الـ Key يبقى في متصفحك فقط ولا يُرسل لأي سيرفر خارجي.</p>
+
+            <!-- Info notice -->
+            <div class="rounded-xl p-3 mb-4" style="background:rgba(46,189,133,0.08);border:1px solid rgba(46,189,133,0.25)">
+                <p class="text-xs font-black mb-1" style="color:var(--green)">✅ آمن 100% — لا يحتاج API Key</p>
+                <p class="text-[11px]" style="color:var(--text-dim)">صدّر ملف CSV من Binance واستورده هنا. كل البيانات تعالج في متصفحك فقط.</p>
             </div>
 
-            <!-- Saved key indicator -->
-            <div id="bn-saved-indicator" class="hidden rounded-xl p-3 mb-3 flex justify-between items-center" style="background:rgba(46,189,133,0.1);border:1px solid rgba(46,189,133,0.3)">
-                <div>
-                    <p class="text-xs font-bold" style="color:var(--green)">✅ API Key محفوظ</p>
-                    <p id="bn-saved-key-label" class="text-[9px] mt-0.5" style="color:var(--text-dim)"></p>
-                </div>
-                <button onclick="clearSavedKey()" class="text-[9px] px-2 py-1 rounded-lg font-bold" style="background:rgba(246,70,93,0.15);color:var(--red)">حذف</button>
+            <!-- File Drop Zone -->
+            <div id="csv-drop-zone"
+                onclick="document.getElementById('csv-file-input').click()"
+                ondragover="onCsvDragOver(event)"
+                ondragleave="onCsvDragLeave(event)"
+                ondrop="onCsvDrop(event)"
+                class="rounded-xl mb-4 flex flex-col items-center justify-center gap-2 cursor-pointer"
+                style="border:2px dashed var(--border);padding:32px 16px;transition:border-color 0.2s,background 0.2s">
+                <span style="font-size:32px">📄</span>
+                <p class="text-sm font-bold" style="color:var(--text)">اضغط لاختيار ملف CSV</p>
+                <p class="text-[10px]" style="color:var(--text-dim)">أو اسحب الملف وأفلته هنا</p>
+                <p class="text-[9px] px-3 py-1 rounded-lg" style="background:var(--card2);color:var(--text-dim)">Trade History CSV من Binance</p>
             </div>
+            <input type="file" id="csv-file-input" accept=".csv" class="hidden" onchange="onCsvFileSelected(event)">
 
-            <div class="space-y-3 mb-4">
-                <div>
-                    <label class="text-[9px] uppercase font-bold block mb-1" style="color:var(--text-dim)">API Key</label>
-                    <div class="relative">
-                        <input type="password" id="bn-api-key" placeholder="أدخل API Key" class="w-full pr-10 text-sm font-mono">
-                        <button onclick="toggleKeyVis('bn-api-key','eye1')" class="absolute right-3 top-1/2 -translate-y-1/2 text-base" id="eye1">👁</button>
-                    </div>
-                </div>
-                <div>
-                    <label class="text-[9px] uppercase font-bold block mb-1" style="color:var(--text-dim)">Secret Key</label>
-                    <div class="relative">
-                        <input type="password" id="bn-secret-key" placeholder="أدخل Secret Key" class="w-full pr-10 text-sm font-mono">
-                        <button onclick="toggleKeyVis('bn-secret-key','eye2')" class="absolute right-3 top-1/2 -translate-y-1/2 text-base" id="eye2">👁</button>
-                    </div>
-                </div>
-                <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" id="bn-save-key" class="w-4 h-4 rounded" style="width:16px;height:16px;accent-color:var(--yellow)">
-                    <span class="text-xs" style="color:var(--text-dim)">احفظ الـ Key في المتصفح (localStorage)</span>
-                </label>
-            </div>
-
-            <!-- Mode selector -->
-            <div class="mb-4">
-                <p class="text-[9px] uppercase font-bold mb-2" style="color:var(--text-dim)">ماذا تريد تجلب؟</p>
-                <div class="grid grid-cols-2 gap-2">
-                    <label class="flex items-center gap-2 card2 p-3 rounded-xl cursor-pointer">
-                        <input type="radio" name="bn-mode" value="spot" checked style="accent-color:var(--yellow)">
+            <!-- CSV Preview (hidden until file loaded) -->
+            <div id="csv-preview" class="hidden mb-4">
+                <div id="csv-file-info" class="flex items-center justify-between rounded-xl p-3 mb-3" style="background:var(--card2)">
+                    <div class="flex items-center gap-2">
+                        <span style="font-size:20px">📄</span>
                         <div>
-                            <p class="text-xs font-bold">Spot</p>
-                            <p class="text-[9px]" style="color:var(--text-dim)">أرصدة Spot</p>
+                            <p id="csv-file-name" class="text-xs font-bold">file.csv</p>
+                            <p id="csv-file-stats" class="text-[9px]" style="color:var(--text-dim)">0 صفقة</p>
                         </div>
-                    </label>
-                    <label class="flex items-center gap-2 card2 p-3 rounded-xl cursor-pointer">
-                        <input type="radio" name="bn-mode" value="trades" style="accent-color:var(--yellow)">
-                        <div>
-                            <p class="text-xs font-bold">My Trades</p>
-                            <p class="text-[9px]" style="color:var(--text-dim)">صفقاتي (90 يوم)</p>
-                        </div>
-                    </label>
+                    </div>
+                    <button onclick="resetCsvImport()" class="text-[9px] px-2 py-1 rounded-lg font-bold" style="background:rgba(246,70,93,0.15);color:var(--red)">✕ إزالة</button>
                 </div>
-            </div>
 
-            <!-- Min balance filter -->
-            <div class="mb-4">
-                <label class="text-[9px] uppercase font-bold block mb-1" style="color:var(--text-dim)">تجاهل الأرصدة أقل من ($)</label>
-                <input type="number" inputmode="decimal" id="bn-min-val" value="1" class="w-full text-sm">
-            </div>
+                <!-- Parsed coins preview -->
+                <p class="text-[9px] uppercase font-bold mb-2" style="color:var(--text-dim)">العملات المكتشفة</p>
+                <div id="csv-coins-list" class="space-y-2 mb-4 max-h-48 overflow-y-auto"></div>
 
-            <!-- Import mode -->
-            <div class="mb-4">
+                <!-- Import options -->
                 <p class="text-[9px] uppercase font-bold mb-2" style="color:var(--text-dim)">عند الاستيراد</p>
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-2 gap-2 mb-4">
                     <label class="flex items-center gap-2 card2 p-3 rounded-xl cursor-pointer">
-                        <input type="radio" name="bn-import-mode" value="merge" checked style="accent-color:var(--yellow)">
+                        <input type="radio" name="csv-import-mode" value="merge" checked style="accent-color:var(--yellow)">
                         <div>
                             <p class="text-xs font-bold">دمج</p>
                             <p class="text-[9px]" style="color:var(--text-dim)">أضف للتابات الموجودة</p>
                         </div>
                     </label>
                     <label class="flex items-center gap-2 card2 p-3 rounded-xl cursor-pointer">
-                        <input type="radio" name="bn-import-mode" value="replace" style="accent-color:var(--yellow)">
+                        <input type="radio" name="csv-import-mode" value="replace" style="accent-color:var(--yellow)">
                         <div>
                             <p class="text-xs font-bold">استبدال</p>
                             <p class="text-[9px]" style="color:var(--text-dim)">احذف القديم وابدأ جديد</p>
                         </div>
                     </label>
                 </div>
+
+                <button onclick="runCsvImport()" class="btn-yellow w-full py-3 rounded-xl text-sm font-bold">📥 استيراد الآن</button>
             </div>
 
-            <button onclick="runBinanceImport()" id="bn-import-btn" class="btn-yellow w-full py-3 rounded-xl text-sm font-bold">⚡ استيراد الآن</button>
-            <div id="bn-status" class="mt-3 text-xs text-center font-bold hidden" style="color:var(--text-dim)"></div>
-            <div id="bn-preview" class="mt-3 hidden"></div>
+            <div id="csv-status" class="hidden mt-3 text-xs text-center font-bold py-2 rounded-xl" style="color:var(--text-dim)"></div>
         </div>
 
         <!-- ── GUIDE PANEL ── -->
         <div id="bn-panel-guide" class="hidden space-y-3 pb-2">
 
-            <div class="rounded-xl p-3" style="background:var(--card2)">
-                <p class="text-xs font-black mb-2" style="color:var(--yellow)">📍 الخطوة 1 — افتح API Management</p>
-                <p class="text-[11px] leading-relaxed" style="color:var(--text-dim)">Binance → أيقونة حسابك → <strong style="color:var(--text)">API Management</strong></p>
+            <div class="rounded-xl p-3" style="background:rgba(252,213,53,0.08);border:1px solid rgba(252,213,53,0.2)">
+                <p class="text-xs font-black mb-1" style="color:var(--yellow)">💡 ليش CSV وليس API؟</p>
+                <p class="text-[11px]" style="color:var(--text-dim)">Binance يمنع أمنياً أي تطبيق ويب من قراءة أرصدتك الشخصية مباشرة. CSV هو الطريقة الرسمية الآمنة.</p>
             </div>
 
             <div class="rounded-xl p-3" style="background:var(--card2)">
-                <p class="text-xs font-black mb-2" style="color:var(--yellow)">📍 الخطوة 2 — أنشئ API Key</p>
-                <p class="text-[11px] leading-relaxed" style="color:var(--text-dim)">اختر <strong style="color:var(--text)">System Generated</strong> وسمّه مثلاً: <span style="color:var(--yellow);font-family:monospace">CryptoLadder</span></p>
+                <p class="text-xs font-black mb-3" style="color:var(--yellow)">📍 الخطوة 1 — افتح سجل الصفقات</p>
+                <p class="text-[11px] leading-loose" style="color:var(--text-dim)">
+                    Binance → <strong style="color:var(--text)">Orders</strong> → <strong style="color:var(--text)">Trade History</strong>
+                </p>
             </div>
 
             <div class="rounded-xl p-3" style="background:var(--card2)">
-                <p class="text-xs font-black mb-3" style="color:var(--yellow)">📍 الخطوة 3 — الإعدادات الآمنة</p>
-                <div class="space-y-2">
-                    <div class="flex justify-between items-center py-2" style="border-bottom:1px solid var(--border)">
-                        <span class="text-[11px]" style="color:var(--text)">Enable Reading</span>
-                        <span class="text-xs font-black px-2 py-0.5 rounded" style="background:rgba(46,189,133,0.2);color:var(--green)">✅ فعّل</span>
-                    </div>
-                    <div class="flex justify-between items-center py-2" style="border-bottom:1px solid var(--border)">
-                        <span class="text-[11px]" style="color:var(--text)">Enable Spot Trading</span>
-                        <span class="text-xs font-black px-2 py-0.5 rounded" style="background:rgba(246,70,93,0.2);color:var(--red)">❌ أوقف</span>
-                    </div>
-                    <div class="flex justify-between items-center py-2" style="border-bottom:1px solid var(--border)">
-                        <span class="text-[11px]" style="color:var(--text)">Enable Withdrawals</span>
-                        <span class="text-xs font-black px-2 py-0.5 rounded" style="background:rgba(246,70,93,0.2);color:var(--red)">❌ أوقف دايماً</span>
-                    </div>
-                    <div class="flex justify-between items-center py-2">
-                        <span class="text-[11px]" style="color:var(--text)">Enable Futures</span>
-                        <span class="text-xs font-black px-2 py-0.5 rounded" style="background:rgba(246,70,93,0.2);color:var(--red)">❌ أوقف</span>
-                    </div>
+                <p class="text-xs font-black mb-3" style="color:var(--yellow)">📍 الخطوة 2 — صدّر الملف</p>
+                <p class="text-[11px] leading-loose" style="color:var(--text-dim)">
+                    اضغط <strong style="color:var(--text)">Export</strong> في أعلى يمين الصفحة<br>
+                    اختر الفترة الزمنية التي تريدها<br>
+                    اضغط <strong style="color:var(--text)">Generate</strong> ثم <strong style="color:var(--text)">Download</strong>
+                </p>
+            </div>
+
+            <div class="rounded-xl p-3" style="background:var(--card2)">
+                <p class="text-xs font-black mb-3" style="color:var(--yellow)">📍 الخطوة 3 — استورد هنا</p>
+                <p class="text-[11px] leading-loose" style="color:var(--text-dim)">
+                    ارجع لتاب <strong style="color:var(--text)">استيراد CSV</strong><br>
+                    اضغط أو اسحب الملف<br>
+                    راجع العملات المكتشفة واضغط <strong style="color:var(--text)">استيراد</strong>
+                </p>
+            </div>
+
+            <div class="rounded-xl p-3" style="background:var(--card2)">
+                <p class="text-xs font-black mb-2" style="color:var(--yellow)">📋 الأعمدة المدعومة في CSV</p>
+                <div class="space-y-1 text-[10px]" style="color:var(--text-dim)">
+                    <div class="flex gap-2"><span style="color:var(--yellow);font-family:monospace">Date</span><span>تاريخ الصفقة</span></div>
+                    <div class="flex gap-2"><span style="color:var(--yellow);font-family:monospace">Pair</span><span>رمز العملة (مثل BTCUSDT)</span></div>
+                    <div class="flex gap-2"><span style="color:var(--yellow);font-family:monospace">Side</span><span>BUY أو SELL</span></div>
+                    <div class="flex gap-2"><span style="color:var(--yellow);font-family:monospace">Price</span><span>سعر التنفيذ</span></div>
+                    <div class="flex gap-2"><span style="color:var(--yellow);font-family:monospace">Executed</span><span>الكمية المنفذة</span></div>
                 </div>
             </div>
 
-            <div class="rounded-xl p-3" style="background:var(--card2)">
-                <p class="text-xs font-black mb-2" style="color:var(--yellow)">📍 الخطوة 4 — احفظ الـ Secret Key</p>
-                <p class="text-[11px] leading-relaxed" style="color:var(--text-dim)">الـ <strong style="color:var(--text)">Secret Key</strong> يظهر <strong style="color:var(--red)">مرة وحدة فقط</strong> عند الإنشاء — انسخه واحفظه فوراً في مكان آمن.</p>
+            <div class="rounded-xl p-3" style="background:rgba(46,189,133,0.08);border:1px solid rgba(46,189,133,0.2)">
+                <p class="text-xs font-black mb-1" style="color:var(--green)">🔒 أمان البيانات</p>
+                <p class="text-[11px]" style="color:var(--text-dim)">الملف يُقرأ في متصفحك فقط. لا يُرفع لأي سيرفر. بياناتك تبقى عندك.</p>
             </div>
 
-            <div class="rounded-xl p-3" style="background:rgba(246,70,93,0.08);border:1px solid rgba(246,70,93,0.2)">
-                <p class="text-xs font-black mb-2" style="color:var(--red)">🔒 لماذا Read Only آمن؟</p>
-                <div class="space-y-1 text-[11px]" style="color:var(--text-dim)">
-                    <p>✅ يشوف الأرصدة فقط</p>
-                    <p>❌ ما يقدر يبيع أو يشتري</p>
-                    <p>❌ ما يقدر يسحب أي شيء</p>
-                    <p>❌ ما يقدر يغير الإعدادات</p>
-                </div>
-            </div>
-
-            <div class="rounded-xl p-3" style="background:var(--card2)">
-                <p class="text-xs font-black mb-2" style="color:var(--yellow)">💡 نصائح إضافية</p>
-                <div class="space-y-1 text-[11px]" style="color:var(--text-dim)">
-                    <p>🔑 غيّر الـ API Key كل فترة كإجراء احترازي</p>
-                    <p>📵 الموقع لا يرسل بياناتك لأي سيرفر</p>
-                    <p>🗑️ لو نسيت Secret Key — احذف وأنشئ جديد</p>
-                    <p>🌐 الطلبات تذهب مباشرة لـ Binance فقط</p>
-                </div>
-            </div>
-
-            <button onclick="setBnTab('import')" class="btn-yellow w-full py-3 rounded-xl text-sm font-bold mt-2">← العودة للاستيراد</button>
+            <button onclick="setBnTab('import')" class="btn-yellow w-full py-3 rounded-xl text-sm font-bold">← العودة للاستيراد</button>
         </div>
 
     </div>
@@ -1394,21 +1341,13 @@ function screenshotMode() {
 }
 
 // ─────────────────────────────────────────
-// BINANCE API IMPORT
+// CSV IMPORT
 // ─────────────────────────────────────────
+let csvParsedData = null;
 
 function openBinanceModal() {
     document.getElementById('binance-modal').classList.remove('hidden');
-    // Load saved key if exists
-    const saved = localStorage.getItem('bn_api_key');
-    if (saved) {
-        try {
-            const { apiKey } = JSON.parse(saved);
-            document.getElementById('bn-saved-indicator').classList.remove('hidden');
-            document.getElementById('bn-saved-key-label').textContent = apiKey.slice(0,8) + '••••••••' + apiKey.slice(-4);
-            document.getElementById('bn-save-key').checked = true;
-        } catch(e) {}
-    }
+    setBnTab('import');
 }
 
 function closeBinanceModal(e) {
@@ -1426,218 +1365,235 @@ function setBnTab(tab) {
     document.getElementById('bn-tab-guide').style.color = !isImport ? '#000' : 'var(--text-dim)';
 }
 
-function toggleKeyVis(inputId, btnId) {
-    const input = document.getElementById(inputId);
-    input.type = input.type === 'password' ? 'text' : 'password';
-    document.getElementById(btnId).textContent = input.type === 'password' ? '👁' : '🙈';
+// ── Drag & Drop ──
+function onCsvDragOver(e) {
+    e.preventDefault();
+    const zone = document.getElementById('csv-drop-zone');
+    zone.style.borderColor = 'var(--yellow)';
+    zone.style.background = 'rgba(252,213,53,0.05)';
+}
+function onCsvDragLeave(e) {
+    const zone = document.getElementById('csv-drop-zone');
+    zone.style.borderColor = 'var(--border)';
+    zone.style.background = '';
+}
+function onCsvDrop(e) {
+    e.preventDefault();
+    onCsvDragLeave(e);
+    const file = e.dataTransfer.files[0];
+    if (file) processCSVFile(file);
+}
+function onCsvFileSelected(e) {
+    const file = e.target.files[0];
+    if (file) processCSVFile(file);
+    e.target.value = '';
 }
 
-function clearSavedKey() {
-    localStorage.removeItem('bn_api_key');
-    document.getElementById('bn-saved-indicator').classList.add('hidden');
-    document.getElementById('bn-api-key').value = '';
-    document.getElementById('bn-secret-key').value = '';
-    document.getElementById('bn-save-key').checked = false;
-    showToast('تم حذف الـ API Key');
+function resetCsvImport() {
+    csvParsedData = null;
+    document.getElementById('csv-preview').classList.add('hidden');
+    document.getElementById('csv-drop-zone').style.display = '';
+    document.getElementById('csv-status').classList.add('hidden');
 }
 
-function setBnStatus(msg, color = 'var(--text-dim)') {
-    const el = document.getElementById('bn-status');
+function setCsvStatus(msg, color, bg) {
+    const el = document.getElementById('csv-status');
     el.textContent = msg;
-    el.style.color = color;
+    el.style.color = color || 'var(--text-dim)';
+    el.style.background = bg || 'var(--card2)';
     el.classList.remove('hidden');
 }
 
-// HMAC-SHA256 signature using Web Crypto API
-async function hmacSHA256(secret, message) {
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-        'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
-    );
-    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
-    return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-async function binanceSigned(endpoint, params, apiKey, secret) {
-    const ts = Date.now();
-    const query = new URLSearchParams({ ...params, timestamp: ts }).toString();
-    const sig = await hmacSHA256(secret, query);
-    const url = `https://api.binance.com${endpoint}?${query}&signature=${sig}`;
-    const res = await fetch(url, { headers: { 'X-MBX-APIKEY': apiKey } });
-    return res.json();
-}
-
-async function runBinanceImport() {
-    const apiKey = document.getElementById('bn-api-key').value.trim()
-        || (() => { try { return JSON.parse(localStorage.getItem('bn_api_key') || '{}').apiKey || ''; } catch(e) { return ''; } })();
-    const secret = document.getElementById('bn-secret-key').value.trim()
-        || (() => { try { return JSON.parse(localStorage.getItem('bn_api_key') || '{}').secret || ''; } catch(e) { return ''; } })();
-
-    if (!apiKey || !secret) { setBnStatus('أدخل API Key و Secret Key أولاً', 'var(--red)'); return; }
-
-    const mode = document.querySelector('input[name="bn-mode"]:checked').value;
-    const importMode = document.querySelector('input[name="bn-import-mode"]:checked').value;
-    const minVal = parseFloat(document.getElementById('bn-min-val').value) || 0;
-    const saveKey = document.getElementById('bn-save-key').checked;
-
-    const btn = document.getElementById('bn-import-btn');
-    btn.innerHTML = '<span class="spinner"></span> جاري الاستيراد...';
-    btn.disabled = true;
-    document.getElementById('bn-preview').classList.add('hidden');
-    setBnStatus('', 'var(--text-dim)');
-
-    try {
-        // Save key if requested
-        if (saveKey) {
-            localStorage.setItem('bn_api_key', JSON.stringify({ apiKey, secret }));
-        }
-
-        if (mode === 'spot') {
-            await importSpotBalances(apiKey, secret, minVal, importMode);
-        } else {
-            await importMyTrades(apiKey, secret, minVal, importMode);
-        }
-
-    } catch(err) {
-        setBnStatus('خطأ: ' + (err.message || 'تحقق من الـ API Key'), 'var(--red)');
+// ── Parse CSV ──
+function processCSVFile(file) {
+    if (!file.name.endsWith('.csv')) {
+        setCsvStatus('❌ الملف يجب أن يكون بصيغة .csv', 'var(--red)', 'rgba(246,70,93,0.1)');
+        return;
     }
 
-    btn.innerHTML = '⚡ استيراد الآن';
-    btn.disabled = false;
-}
-
-async function importSpotBalances(apiKey, secret, minVal, importMode) {
-    setBnStatus('⏳ جاري جلب الأرصدة...', 'var(--text-dim)');
-
-    // Get account info
-    const account = await binanceSigned('/api/v3/account', {}, apiKey, secret);
-    if (account.code) { setBnStatus('خطأ Binance: ' + account.msg, 'var(--red)'); return; }
-
-    // Filter non-zero balances
-    const balances = account.balances.filter(b => {
-        const free = parseFloat(b.free) || 0;
-        const locked = parseFloat(b.locked) || 0;
-        return (free + locked) > 0 && b.asset !== 'USDT' && b.asset !== 'BUSD' && b.asset !== 'USDC';
-    });
-
-    if (!balances.length) { setBnStatus('لا توجد أرصدة Spot', 'var(--yellow)'); return; }
-
-    // Get current prices to filter by min value
-    setBnStatus('⏳ جاري جلب الأسعار...', 'var(--text-dim)');
-    const pricesRes = await fetch('https://api.binance.com/api/v3/ticker/price');
-    const prices = await pricesRes.json();
-    const priceMap = {};
-    prices.forEach(p => { priceMap[p.symbol] = parseFloat(p.price); });
-
-    // Build coin list
-    const coins = [];
-    for (const b of balances) {
-        const qty = parseFloat(b.free) + parseFloat(b.locked);
-        const symbol = b.asset + 'USDT';
-        const price = priceMap[symbol] || 0;
-        const value = qty * price;
-        if (value < minVal) continue;
-        coins.push({ symbol, qty, price, asset: b.asset, value });
-    }
-
-    if (!coins.length) { setBnStatus(`لا توجد عملات بقيمة أكبر من $${minVal}`, 'var(--yellow)'); return; }
-
-    // Now get avg entry from trade history for each coin
-    setBnStatus(`⏳ جاري جلب متوسط الدخول لـ ${coins.length} عملة...`, 'var(--text-dim)');
-    const results = [];
-    for (const coin of coins) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
         try {
-            const trades = await binanceSigned('/api/v3/myTrades', { symbol: coin.symbol, limit: 500 }, apiKey, secret);
-            let totalCost = 0, totalQty = 0;
-            if (Array.isArray(trades)) {
-                trades.forEach(t => {
-                    if (t.isBuyer) {
-                        totalCost += parseFloat(t.price) * parseFloat(t.qty);
-                        totalQty += parseFloat(t.qty);
-                    }
-                });
+            const text = e.target.result;
+            const result = parseCSV(text);
+            if (!result || !result.coins.length) {
+                setCsvStatus('❌ لم يُعثر على صفقات شراء في الملف. تأكد أنه Trade History من Binance', 'var(--red)', 'rgba(246,70,93,0.1)');
+                return;
             }
-            const avgEntry = totalQty > 0 ? totalCost / totalQty : coin.price;
-            results.push({ ...coin, avgEntry, tradeCount: Array.isArray(trades) ? trades.filter(t => t.isBuyer).length : 0 });
-        } catch(e) {
-            results.push({ ...coin, avgEntry: coin.price, tradeCount: 0 });
+            csvParsedData = result;
+            showCSVPreview(file.name, result);
+        } catch(err) {
+            setCsvStatus('❌ خطأ في قراءة الملف: ' + err.message, 'var(--red)', 'rgba(246,70,93,0.1)');
         }
-    }
-
-    applyImport(results, importMode);
+    };
+    reader.readAsText(file, 'UTF-8');
 }
 
-async function importMyTrades(apiKey, secret, minVal, importMode) {
-    setBnStatus('⏳ هذا الوضع يتطلب معرفة رموز العملات مسبقاً...', 'var(--text-dim)');
+function parseCSV(text) {
+    // Normalize line endings
+    const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+    if (lines.length < 2) throw new Error('الملف فارغ');
 
-    // Get balances first to know which symbols to query
-    const account = await binanceSigned('/api/v3/account', {}, apiKey, secret);
-    if (account.code) { setBnStatus('خطأ Binance: ' + account.msg, 'var(--red)'); return; }
+    // Detect header row
+    let headerIdx = -1;
+    let headers = [];
+    for (let i = 0; i < Math.min(5, lines.length); i++) {
+        const cols = splitCSVLine(lines[i]);
+        const joined = cols.join('|').toLowerCase();
+        if (joined.includes('pair') || joined.includes('symbol') || joined.includes('side')) {
+            headerIdx = i;
+            headers = cols.map(h => h.trim().toLowerCase().replace(/['"]/g, ''));
+            break;
+        }
+    }
+    if (headerIdx < 0) throw new Error('لم يُعثر على أعمدة معروفة. تأكد من نوع الملف');
 
-    const balances = account.balances.filter(b => {
-        const total = parseFloat(b.free) + parseFloat(b.locked);
-        return total > 0 && !['USDT','BUSD','USDC','BNB'].includes(b.asset);
+    // Map column indices — Binance has multiple CSV formats
+    const colMap = {
+        date:     findCol(headers, ['date','time','datetime','created']),
+        pair:     findCol(headers, ['pair','symbol','market']),
+        side:     findCol(headers, ['side','type','direction']),
+        price:    findCol(headers, ['price','avg price','average price']),
+        executed: findCol(headers, ['executed','quantity','qty','amount','filled']),
+        total:    findCol(headers, ['total','amount usdt','notional']),
+    };
+
+    // Parse rows
+    const coinMap = {}; // symbol -> [{price, qty}]
+    let totalRows = 0;
+
+    for (let i = headerIdx + 1; i < lines.length; i++) {
+        const line = lines[i].trim();
+        if (!line) continue;
+        const cols = splitCSVLine(line);
+        if (cols.length < 3) continue;
+
+        const side = (cols[colMap.side] || '').trim().toUpperCase().replace(/['"]/g, '');
+        if (!side.includes('BUY')) continue; // Only buy trades
+
+        let symbol = (cols[colMap.pair] || '').trim().replace(/['"]/g, '').toUpperCase();
+        // Normalize: BTCUSDT, BTC/USDT, BTC-USDT → BTCUSDT
+        symbol = symbol.replace(/[\/\-_]/, '');
+        if (!symbol || symbol.length < 4) continue;
+
+        // Skip stablecoins
+        const base = symbol.replace(/(USDT|BUSD|USDC|BTC|ETH|BNB)$/, '');
+        if (['USDT','BUSD','USDC'].includes(base)) continue;
+
+        let price = parseFloat((cols[colMap.price] || '0').replace(/[,'"]/g, ''));
+        let qty   = parseFloat((cols[colMap.executed] || '0').replace(/[,'"]/g, ''));
+
+        // Fallback: derive price from total/qty
+        if ((!price || !qty) && colMap.total >= 0) {
+            const total = parseFloat((cols[colMap.total] || '0').replace(/[,'"]/g, ''));
+            if (total > 0 && qty > 0) price = total / qty;
+            else if (total > 0 && price > 0) qty = total / price;
+        }
+
+        if (!price || !qty || isNaN(price) || isNaN(qty)) continue;
+
+        if (!coinMap[symbol]) coinMap[symbol] = [];
+        coinMap[symbol].push({ price, qty });
+        totalRows++;
+    }
+
+    // Build result: weighted avg per coin
+    const coins = Object.entries(coinMap).map(([symbol, trades]) => {
+        let tCost = 0, tQty = 0;
+        trades.forEach(t => { tCost += t.price * t.qty; tQty += t.qty; });
+        const avgEntry = tCost / tQty;
+        return { symbol, avgEntry, totalQty: tQty, totalCost: tCost, tradeCount: trades.length, trades };
     });
 
-    const pricesRes = await fetch('https://api.binance.com/api/v3/ticker/price');
-    const prices = await pricesRes.json();
-    const priceMap = {};
-    prices.forEach(p => { priceMap[p.symbol] = parseFloat(p.price); });
-
-    const results = [];
-    for (const b of balances) {
-        const symbol = b.asset + 'USDT';
-        const qty = parseFloat(b.free) + parseFloat(b.locked);
-        const price = priceMap[symbol] || 0;
-        if (qty * price < minVal) continue;
-
-        try {
-            const trades = await binanceSigned('/api/v3/myTrades', { symbol, limit: 1000 }, apiKey, secret);
-            if (!Array.isArray(trades) || !trades.length) continue;
-
-            // Build entries per trade (buy trades only)
-            const buyTrades = trades.filter(t => t.isBuyer);
-            let totalCost = 0, totalQty = 0;
-            buyTrades.forEach(t => {
-                totalCost += parseFloat(t.price) * parseFloat(t.qty);
-                totalQty += parseFloat(t.qty);
-            });
-            const avgEntry = totalQty > 0 ? totalCost / totalQty : price;
-            results.push({ symbol, qty, price, asset: b.asset, value: qty * price, avgEntry, tradeCount: buyTrades.length });
-        } catch(e) {
-            results.push({ symbol, qty, price, asset: b.asset, value: qty * price, avgEntry: price, tradeCount: 0 });
-        }
-    }
-
-    if (!results.length) { setBnStatus('لا توجد صفقات في آخر 90 يوم', 'var(--yellow)'); return; }
-    applyImport(results, importMode);
+    return { coins, totalRows };
 }
 
-function applyImport(results, importMode) {
-    const summaryIdx = state.tabs.findIndex(t => t.isSummary);
+function findCol(headers, names) {
+    for (const name of names) {
+        const idx = headers.findIndex(h => h.includes(name));
+        if (idx >= 0) return idx;
+    }
+    return -1;
+}
+
+function splitCSVLine(line) {
+    // Handle quoted fields with commas inside
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { result.push(current); current = ''; }
+        else { current += ch; }
+    }
+    result.push(current);
+    return result;
+}
+
+function showCSVPreview(fileName, result) {
+    document.getElementById('csv-drop-zone').style.display = 'none';
+    document.getElementById('csv-file-name').textContent = fileName;
+    document.getElementById('csv-file-stats').textContent = `${result.totalRows} صفقة شراء — ${result.coins.length} عملة`;
+
+    const list = document.getElementById('csv-coins-list');
+    list.innerHTML = result.coins.map(c => `
+        <div class="flex justify-between items-center p-2 rounded-lg" style="background:var(--card2)">
+            <div>
+                <span class="text-xs font-black" style="color:var(--yellow)">${c.symbol}</span>
+                <span class="text-[9px] ml-2" style="color:var(--text-dim)">${c.tradeCount} صفقة</span>
+            </div>
+            <div class="text-right">
+                <p class="text-xs font-bold">${smartFormat(c.avgEntry)}</p>
+                <p class="text-[9px]" style="color:var(--text-dim)">Qty: ${smartQty(c.totalQty)}</p>
+            </div>
+        </div>`).join('');
+
+    document.getElementById('csv-preview').classList.remove('hidden');
+    document.getElementById('csv-status').classList.add('hidden');
+}
+
+async function runCsvImport() {
+    if (!csvParsedData) { setCsvStatus('❌ اختر ملف CSV أولاً', 'var(--red)', 'rgba(246,70,93,0.1)'); return; }
+
+    const importMode = document.querySelector('input[name="csv-import-mode"]:checked').value;
 
     if (importMode === 'replace') {
-        // Keep only summary tab
         state.tabs = state.tabs.filter(t => t.isSummary);
     }
 
     let added = 0, updated = 0;
-    for (const coin of results) {
+
+    // Fetch current prices for all coins at once
+    setCsvStatus('⏳ جاري جلب الأسعار الحالية...', 'var(--text-dim)', 'var(--card2)');
+    let priceMap = {};
+    try {
+        const res = await fetch('https://api.binance.com/api/v3/ticker/price');
+        const prices = await res.json();
+        prices.forEach(p => { priceMap[p.symbol] = parseFloat(p.price); });
+    } catch(e) {}
+
+    for (const coin of csvParsedData.coins) {
+        const currentPrice = priceMap[coin.symbol] || 0;
         const existingIdx = state.tabs.findIndex(t => !t.isSummary && t.name === coin.symbol);
-        const newEntry = { price: coin.avgEntry.toString(), qty: coin.qty.toString() };
 
         if (existingIdx >= 0 && importMode === 'merge') {
-            // Add as new entry to existing tab
-            state.tabs[existingIdx].entries.push(newEntry);
-            state.tabs[existingIdx].currentPrice = coin.price;
+            // Add as new entry
+            state.tabs[existingIdx].entries.push({
+                price: coin.avgEntry.toFixed(10).replace(/\.?0+$/, ''),
+                qty: coin.totalQty.toFixed(10).replace(/\.?0+$/, '')
+            });
+            if (currentPrice) state.tabs[existingIdx].currentPrice = currentPrice;
             updated++;
         } else if (existingIdx < 0) {
-            // Create new tab
             const insertAt = state.tabs.findIndex(t => t.isSummary);
             state.tabs.splice(insertAt, 0, {
                 name: coin.symbol,
-                entries: [newEntry],
-                currentPrice: coin.price,
+                entries: [{
+                    price: coin.avgEntry.toFixed(10).replace(/\.?0+$/, ''),
+                    qty: coin.totalQty.toFixed(10).replace(/\.?0+$/, '')
+                }],
+                currentPrice: currentPrice,
                 realizedTrades: [],
                 isSummary: false
             });
@@ -1649,197 +1605,63 @@ function applyImport(results, importMode) {
     renderTabs();
     render();
 
-    // Show preview
-    const preview = document.getElementById('bn-preview');
-    preview.classList.remove('hidden');
-    preview.innerHTML = `
-        <div class="rounded-xl p-3 mt-2" style="background:rgba(46,189,133,0.1);border:1px solid rgba(46,189,133,0.3)">
-            <p class="text-xs font-black mb-2" style="color:var(--green)">✅ تم الاستيراد بنجاح</p>
-            <div class="space-y-1 text-[11px]" style="color:var(--text-dim)">
-                ${added > 0 ? `<p>➕ ${added} عملة جديدة أضيفت</p>` : ''}
-                ${updated > 0 ? `<p>🔄 ${updated} عملة تم تحديثها</p>` : ''}
-                <p class="mt-2 text-[10px]">العملات: ${results.map(r => r.asset).join(', ')}</p>
-            </div>
-        </div>
-        ${results.map(r => `
-            <div class="flex justify-between items-center py-2" style="border-bottom:1px solid var(--border);font-size:11px">
-                <span class="font-bold" style="color:var(--yellow)">${r.asset}</span>
-                <span style="color:var(--text-dim)">Qty: ${smartQty(r.qty)}</span>
-                <span style="color:var(--text-dim)">Avg: ${smartFormat(r.avgEntry)}</span>
-                <span style="color:var(--green)">${smartFormat(r.value)}</span>
-            </div>`).join('')}
-    `;
-    lastSyncTime = Date.now();
-    updateSyncBar();
-    setBnStatus('', '');
+    const msg = `✅ تم — ${added > 0 ? added + ' عملة جديدة' : ''}${updated > 0 ? ' · ' + updated + ' محدّثة' : ''}`;
+    setCsvStatus(msg, 'var(--green)', 'rgba(46,189,133,0.1)');
+    showToast(`استيراد ناجح: ${added + updated} عملة`);
+
+    // Close modal after short delay
+    setTimeout(() => {
+        document.getElementById('binance-modal').classList.add('hidden');
+        resetCsvImport();
+    }, 2500);
 }
 
 // ─────────────────────────────────────────
-// API AUTO-SYNC
+// API AUTO-SYNC (prices only — no auth needed)
 // ─────────────────────────────────────────
 let apiSyncTimer = null;
 let lastSyncTime = null;
 
-function getSavedApiKeys() {
-    try {
-        const saved = localStorage.getItem('bn_api_key');
-        if (!saved) return null;
-        return JSON.parse(saved);
-    } catch(e) { return null; }
-}
+function getSavedApiKeys() { return null; } // CSV mode: no keys
 
 function updateSyncBar() {
-    const keys = getSavedApiKeys();
+    // In CSV mode, hide the API sync bar — prices only via SYNC button
     const bar = document.getElementById('api-sync-bar');
-    if (!keys) { bar.classList.add('hidden'); return; }
-    bar.classList.remove('hidden');
-
-    const dot = document.getElementById('api-sync-dot');
-    const sub = document.getElementById('api-sync-sub');
-
-    if (lastSyncTime) {
-        const mins = Math.floor((Date.now() - lastSyncTime) / 60000);
-        const timeStr = mins === 0 ? 'الآن' : `منذ ${mins} دقيقة`;
-        sub.textContent = `آخر مزامنة: ${timeStr}`;
-        dot.style.background = 'var(--green)';
-    } else {
-        sub.textContent = 'لم يتم المزامنة بعد';
-        dot.style.background = 'var(--yellow)';
-    }
-
-    // Update "last sync" every minute
-    setTimeout(updateSyncBar, 60000);
+    if (bar) bar.classList.add('hidden');
 }
 
 function setApiAutoInterval() {
     const minutes = parseInt(document.getElementById('api-auto-interval').value);
     if (apiSyncTimer) { clearInterval(apiSyncTimer); apiSyncTimer = null; }
     if (minutes > 0) {
-        apiSyncTimer = setInterval(() => silentApiSync(), minutes * 60000);
-        showToast(`مزامنة تلقائية كل ${minutes} دقيقة`);
+        apiSyncTimer = setInterval(() => syncAllPrices(), minutes * 60000);
+        showToast('تحديث أسعار كل ' + minutes + ' دقيقة');
     } else {
-        showToast('تم إيقاف المزامنة التلقائية');
+        showToast('تم إيقاف التحديث التلقائي');
     }
     localStorage.setItem('bn_auto_interval', minutes.toString());
 }
 
-async function silentApiSync() {
-    const keys = getSavedApiKeys();
-    if (!keys) return;
-
-    const btn = document.getElementById('api-sync-btn');
-    const sub = document.getElementById('api-sync-sub');
-    if (btn) { btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true; }
-    if (sub) sub.textContent = 'جاري المزامنة...';
-
-    try {
-        // 1. Sync positions from Binance
-        const account = await binanceSigned('/api/v3/account', {}, keys.apiKey, keys.secret);
-        if (account.code) throw new Error(account.msg);
-
-        const balances = account.balances.filter(b => {
-            const total = parseFloat(b.free) + parseFloat(b.locked);
-            return total > 0 && !['USDT','BUSD','USDC'].includes(b.asset);
-        });
-
-        const pricesRes = await fetch('https://api.binance.com/api/v3/ticker/price');
-        const prices = await pricesRes.json();
-        const priceMap = {};
-        prices.forEach(p => { priceMap[p.symbol] = parseFloat(p.price); });
-
-        // 2. Update current prices for all existing tabs
-        state.tabs.forEach(tab => {
-            if (tab.isSummary) return;
-            const price = priceMap[tab.name];
-            if (price) tab.currentPrice = price;
-        });
-
-        // 3. Check for NEW coins not yet in tabs
-        const newCoins = [];
-        for (const b of balances) {
-            const symbol = b.asset + 'USDT';
-            const qty = parseFloat(b.free) + parseFloat(b.locked);
-            const price = priceMap[symbol] || 0;
-            if (qty * price < 1) continue; // skip dust
-            const exists = state.tabs.some(t => !t.isSummary && t.name === symbol);
-            if (!exists) {
-                // Fetch avg entry for new coin
-                try {
-                    const trades = await binanceSigned('/api/v3/myTrades', { symbol, limit: 500 }, keys.apiKey, keys.secret);
-                    let tC = 0, tQ = 0;
-                    if (Array.isArray(trades)) {
-                        trades.filter(t => t.isBuyer).forEach(t => {
-                            tC += parseFloat(t.price) * parseFloat(t.qty);
-                            tQ += parseFloat(t.qty);
-                        });
-                    }
-                    const avgEntry = tQ > 0 ? tC / tQ : price;
-                    newCoins.push({ symbol, qty, avgEntry, price });
-                } catch(e) {
-                    newCoins.push({ symbol, qty, avgEntry: price, price });
-                }
-            }
-        }
-
-        // 4. Add new coins as new tabs
-        if (newCoins.length) {
-            const summaryIdx = state.tabs.findIndex(t => t.isSummary);
-            newCoins.forEach(coin => {
-                state.tabs.splice(summaryIdx, 0, {
-                    name: coin.symbol,
-                    entries: [{ price: coin.avgEntry.toString(), qty: coin.qty.toString() }],
-                    currentPrice: coin.price,
-                    realizedTrades: [],
-                    isSummary: false
-                });
-            });
-            showToast(`${newCoins.length} عملة جديدة اكتُشفت وأضيفت`);
-        }
-
-        lastSyncTime = Date.now();
-        save();
-        renderTabs();
-        render();
-        updateSyncBar();
-
-    } catch(err) {
-        if (sub) sub.textContent = 'فشلت المزامنة: ' + (err.message || 'خطأ');
-    }
-
-    if (btn) { btn.innerHTML = '↻ Sync'; btn.disabled = false; }
-}
-
 async function manualApiSync() {
-    const keys = getSavedApiKeys();
-    if (!keys) {
-        openBinanceModal();
-        showToast('أدخل API Key أولاً', 2500);
-        return;
-    }
-    await silentApiSync();
-    showToast('تمت المزامنة ✅');
+    await syncAllPrices();
+    lastSyncTime = Date.now();
+    const sub = document.getElementById('api-sync-sub');
+    if (sub) sub.textContent = 'تم التحديث الآن';
+    showToast('تم تحديث الأسعار ✅');
 }
 
 async function initApiSync() {
-    const keys = getSavedApiKeys();
     updateSyncBar();
-    if (!keys) return;
-
-    // Restore auto-interval preference
-    const savedInterval = localStorage.getItem('bn_auto_interval');
-    if (savedInterval) {
+    // Restore interval preference
+    const saved = localStorage.getItem('bn_auto_interval');
+    if (saved) {
         const el = document.getElementById('api-auto-interval');
-        if (el) el.value = savedInterval;
-        const mins = parseInt(savedInterval);
-        if (mins > 0) {
-            apiSyncTimer = setInterval(() => silentApiSync(), mins * 60000);
-        }
+        if (el) el.value = saved;
+        const mins = parseInt(saved);
+        if (mins > 0) apiSyncTimer = setInterval(() => syncAllPrices(), mins * 60000);
     }
-
-    // Auto-sync on page load if key exists
-    showToast('جاري المزامنة مع Binance...', 2000);
-    await silentApiSync();
 }
+
 
 // ─────────────────────────────────────────
 // INIT
