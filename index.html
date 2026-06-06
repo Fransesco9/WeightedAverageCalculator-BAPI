@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Crypto Ladder PRO</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg: #0b0e11;
+            --card: #1e2329;
+            --card2: #2b3139;
+            --yellow: #fcd535;
+            --yellow-dim: #b89a20;
+            --text: #eaecef;
+            --text-dim: #848e9c;
+            --green: #2ebd85;
+            --red: #f6465d;
+            --border: #2b3139;
+            --shadow: rgba(0,0,0,0.5);
+        }
+        .light-mode {
+            --bg: #f0f2f5;
+            --card: #ffffff;
+            --card2: #f5f6f8;
+            --yellow: #d4ac0d;
+            --yellow-dim: #a88a09;
+            --text: #1e2329;
+            --text-dim: #6b7280;
+            --green: #1a9e6c;
+            --red: #d9304c;
+            --border: #e2e6ea;
+            --shadow: rgba(0,0,0,0.1);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            /* FIX: Use padding to push content below iOS status bar / Dynamic Island */
+            padding-top: max(env(safe-area-inset-top), 44px);
+            padding-bottom: max(env(safe-area-inset-bottom), 16px);
+            padding-left: max(env(safe-area-inset-left), 16px);
+            padding-right: max(env(safe-area-inset-right), 16px);
+            min-height: 100dvh;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        /* Override the Tailwind p-4 on body since we now use safe-area padding */
+        body.p-4 {
+            padding-top: max(env(safe-area-inset-top), 44px) !important;
+            padding-bottom: max(env(safe-area-inset-bottom), 16px) !important;
+            padding-left: max(env(safe-area-inset-left), 16px) !important;
+            padding-right: max(env(safe-area-inset-right), 16px) !important;
+        }
+        .card { background-color: var(--card); border-radius: 14px; transition: background-color 0.3s; }
+        .card2 { background-color: var(--card2); border-radius: 10px; }
+        .btn-yellow { background-color: var(--yellow); color: #000; font-weight: 700; transition: opacity 0.2s; }
+        .btn-yellow:active { opacity: 0.8; }
+        .tab-active { border-bottom: 2px solid var(--yellow); color: var(--yellow); }
+        .tab-item { color: var(--text-dim); border-bottom: 2px solid transparent; transition: all 0.2s; }
+
+        input, select {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 16px; /* prevents iOS zoom */
+            width: 100%;
+            transition: border-color 0.2s;
+            -webkit-appearance: none;
+        }
+        input:focus, select:focus { border-color: var(--yellow); outline: none; box-shadow: 0 0 0 2px rgba(252,213,53,0.15); }
+        input[inputmode="decimal"], input[type="number"] { inputmode: decimal; }
+        input::placeholder { color: var(--text-dim); }
+
+        .hide-ui .action-btn,
+        .hide-ui #tab-container,
+        .hide-ui .btn-yellow,
+        .hide-ui .tab-controls { display: none !important; }
+
+        .collapsible-content { max-height: 0; overflow: hidden; transition: max-height 0.35s ease-out; }
+        .open .collapsible-content { max-height: 2000px; }
+        .rotate-icon { transition: transform 0.3s; display: inline-block; }
+        .open .rotate-icon { transform: rotate(180deg); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Summary table */
+        .summary-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 680px; }
+        .summary-table th { color: var(--text-dim); text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; user-select: none; }
+        .summary-table th:hover { color: var(--yellow); }
+        .summary-table td { padding: 11px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        .breakdown-row { background-color: var(--bg); display: none; }
+        .breakdown-row.show { display: table-row; }
+        .detail-header td { color: var(--text-dim); font-weight: 700; border-bottom: 1px solid var(--border); font-size: 9px; text-transform: uppercase; }
+
+        /* Swipe to delete */
+        .entry-wrap { position: relative; overflow: hidden; border-radius: 12px; margin-bottom: 10px; }
+        .entry-card { position: relative; z-index: 2; background: var(--card); border-radius: 12px; padding: 14px; display: flex; gap: 10px; align-items: center; transition: transform 0.25s ease; touch-action: pan-y; }
+        .entry-delete-bg { position: absolute; right: 0; top: 0; bottom: 0; width: 80px; background: var(--red); display: flex; align-items: center; justify-content: center; border-radius: 0 12px 12px 0; z-index: 1; }
+        .entry-delete-bg span { color: white; font-size: 22px; }
+
+        /* Progress bar */
+        .progress-track { background: var(--card2); border-radius: 99px; height: 6px; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
+
+        /* Coin mini-card in summary */
+        .coin-mini-card { background: var(--card); border-radius: 12px; padding: 12px 14px; border-left: 3px solid var(--yellow); }
+
+        /* Sort indicator */
+        .sort-asc::after { content: ' ▲'; font-size: 8px; }
+        .sort-desc::after { content: ' ▼'; font-size: 8px; }
+
+        /* Toast */
+        #toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 10px 20px; border-radius: 99px; font-size: 12px; font-weight: 600; opacity: 0; transition: all 0.3s; z-index: 9999; white-space: nowrap; pointer-events: none; }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* Tabs */
+        #tab-container { display: flex; overflow-x: auto; gap-x: 0; border-bottom: 1px solid var(--border); }
+        .tab-pill { display: flex; align-items: center; gap: 5px; padding: 10px 10px 10px 12px; white-space: nowrap; cursor: pointer; font-size: 12px; font-weight: 600; transition: background 0.15s, opacity 0.2s; position: relative; user-select: none; border-radius: 8px 8px 0 0; }
+        .tab-pill:hover { background: var(--card2); }
+        .tab-pill .del-tab-btn { display: none; width: 16px; height: 16px; background: rgba(246,70,93,0.15); border-radius: 50%; color: var(--red); font-size: 10px; line-height: 16px; text-align: center; flex-shrink: 0; }
+        .tab-pill:hover .del-tab-btn { display: inline-flex; align-items: center; justify-content: center; }
+        .tab-pill .move-btns { display: none; gap: 2px; align-items: center; }
+        .tab-pill:hover .move-btns { display: flex; }
+        .move-btn { background: var(--card2); border-radius: 4px; color: var(--text-dim); font-size: 10px; padding: 1px 5px; cursor: pointer; transition: background 0.15s, color 0.15s; }
+        .move-btn:hover { background: var(--yellow); color: #000; }
+        .tab-pill.drag-over { border-left: 2px solid var(--yellow); background: rgba(252,213,53,0.08); }
+        .tab-pill.dragging { opacity: 0.4; }
+
+        /* Realized PnL section */
+        .realized-row { background: var(--card2); border-radius: 8px; padding: 10px 12px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* Auto-refresh indicator */
+        .pulse { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse-anim 2s infinite; }
+        @keyframes pulse-anim { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+        /* Loading spinner */
+        .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--yellow); border-radius: 50%; animation: spin 0.7s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        select option { background: var(--card); color: var(--text); }
+
+        .sort-active { color: var(--yellow) !important; }
+
+        /* Mode buttons */
+        .mode-btn { flex: 1; padding: 10px; border-radius: 8px; font-size: 11px; font-weight: 600; background: var(--card); color: var(--text-dim); transition: all 0.2s; border: 1px solid transparent; text-align: center; cursor: pointer; }
+        .mode-btn.active { background: var(--yellow); color: #000; }
+
+        /* Realized PnL modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000; display: flex; align-items: flex-end; }
+        .modal-panel { background: var(--card); border-radius: 20px 20px 0 0; width: 100%; max-height: 80vh; overflow-y: auto; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); }
+        .modal-panel::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="p-4" id="main-body">
+
+<div id="toast"></div>
+
+<!-- Tab Navigation -->
+<div class="flex justify-between items-center mb-3 gap-2">
+    <div id="tab-container" class="flex-1 overflow-x-auto no-scrollbar flex border-b border-transparent" style="border-bottom:none"></div>
+    <div class="flex gap-2 flex-shrink-0">
+        <button onclick="toggleTheme()" id="theme-btn" class="card px-3 py-2 text-sm" title="Toggle theme">🌙</button>
+        <button onclick="addNewTab()" class="btn-yellow px-3 py-2 rounded-lg text-xs action-btn">+ New</button>
+    </div>
+</div>
+
+<!-- API Auto-Sync Status Bar (shows only when API key saved) -->
+<div id="api-sync-bar" class="hidden mb-3 rounded-xl px-3 py-2 flex justify-between items-center" style="background:var(--card2);border:1px solid var(--border)">
+    <div class="flex items-center gap-2">
+        <span id="api-sync-dot" class="pulse"></span>
+        <div>
+            <p id="api-sync-label" class="text-[10px] font-bold" style="color:var(--text)">Binance API</p>
+            <p id="api-sync-sub" class="text-[9px]" style="color:var(--text-dim)">لم يتم المزامنة بعد</p>
+        </div>
+    </div>
+    <div class="flex items-center gap-2">
+        <select id="api-auto-interval" onchange="setApiAutoInterval()" class="text-[9px] font-bold rounded-lg" style="width:auto;padding:4px 8px;font-size:9px">
+            <option value="0">يدوي</option>
+            <option value="5">كل 5 د</option>
+            <option value="15" selected>كل 15 د</option>
+            <option value="30">كل 30 د</option>
+            <option value="60">كل ساعة</option>
+        </select>
+        <button onclick="manualApiSync()" id="api-sync-btn" class="text-[9px] font-black px-3 py-1.5 rounded-lg" style="background:var(--yellow);color:#000">↻ Sync</button>
+    </div>
+</div>
+
+<!-- Coin view -->
+<div id="coin-header-ui">
+    <div class="flex justify-between items-center mb-4 gap-2">
+        <input type="text" id="coin-ticker" class="text-lg font-bold bg-transparent border-none p-0 uppercase w-1/2 focus:outline-none" style="font-size:20px;background:transparent;border:none" onchange="renameTab(this.value)" placeholder="BTCUSDT">
+        <div class="flex gap-2">
+            <button onclick="fetchBinancePrice()" id="sync-btn" class="action-btn card px-3 py-2 text-[10px] font-bold uppercase" style="color:var(--yellow)">⚡ SYNC</button>
+            <button onclick="toggleAutoRefresh()" id="auto-btn" class="card px-3 py-2 text-[10px] font-bold uppercase" style="color:var(--text-dim)">AUTO</button>
+        </div>
+    </div>
+
+    <!-- Main Stats Card -->
+    <div class="card p-3 mb-3 shadow-xl" style="border-left:4px solid var(--yellow)">
+        <!-- Row 1: Avg Entry (big) + Total Invested -->
+        <div class="flex justify-between items-start mb-3">
+            <div>
+                <p class="text-[9px] uppercase mb-0.5" style="color:var(--text-dim)">Avg Entry</p>
+                <p id="res-avg" class="text-2xl font-black" style="color:var(--yellow)">$0.00</p>
+            </div>
+            <div class="text-right">
+                <p class="text-[9px] uppercase mb-0.5" style="color:var(--text-dim)">Total Invested</p>
+                <p id="res-cost" class="text-base font-bold">$0.00</p>
+            </div>
+        </div>
+        <!-- Row 2: Total Qty + Current Value | Unrealized P/L -->
+        <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="card2 p-2 rounded-lg">
+                <p class="text-[8px] uppercase mb-0.5" style="color:var(--text-dim)">Total Qty</p>
+                <p id="res-shares" class="font-bold text-xs">0.00</p>
+            </div>
+            <div class="card2 p-2 rounded-lg">
+                <p class="text-[8px] uppercase mb-0.5" style="color:var(--text-dim)">Cur. Value</p>
+                <p id="res-value" class="font-bold text-xs">--</p>
+            </div>
+            <div class="card2 p-2 rounded-lg">
+                <p class="text-[8px] uppercase mb-0.5" style="color:var(--text-dim)">P/L</p>
+                <p id="res-pl" class="font-black text-xs">--</p>
+            </div>
+        </div>
+        <!-- Market Price Input -->
+        <div class="pt-2" style="border-top:1px solid var(--border)">
+            <input type="number" inputmode="decimal" id="current-price" placeholder="Market Price" class="w-full text-center font-bold text-base" oninput="calculate()">
+            <p id="status-msg" class="text-[9px] text-center mt-1" style="color:var(--text-dim)">READY</p>
+        </div>
+    </div>
+
+    <!-- Realized PnL Button -->
+    <button onclick="openRealizedModal()" class="card w-full py-3 text-xs font-bold mb-4 action-btn flex justify-between items-center px-4">
+        <span style="color:var(--text-dim)">📋 Realized PnL</span>
+        <span id="realized-summary-label" style="color:var(--yellow)">--</span>
+    </button>
+
+    <!-- Mode Switcher -->
+    <div class="flex gap-2 mb-4 action-btn">
+        <div class="mode-btn active" id="btn-mode-overall" onclick="setMode('overall')">Overall</div>
+        <div class="mode-btn" id="btn-mode-ladder" onclick="setMode('ladder')">Ladder</div>
+    </div>
+</div>
+
+<!-- Overall View -->
+<div id="entries-view">
+    <div id="entry-list" class="mb-4"></div>
+    <button onclick="addEntry()" class="btn-yellow w-full py-4 rounded-xl text-sm font-bold action-btn">+ Add Entry</button>
+</div>
+
+<!-- Ladder View -->
+<div id="analysis-view" class="hidden space-y-3"></div>
+
+<!-- Summary View -->
+<div id="summary-view" class="hidden">
+    <!-- Portfolio Totals -->
+    <div class="card p-4 mb-4" style="border-left:4px solid var(--yellow)">
+        <div class="flex justify-between items-center mb-3">
+            <p class="text-xs font-black uppercase" style="color:var(--yellow)">📊 Portfolio Overview</p>
+            <button onclick="syncAllPrices()" id="sync-all-btn" class="text-[10px] font-bold uppercase px-3 py-1 rounded-lg" style="background:var(--card2);color:var(--yellow)">⚡ Update All</button>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+            <div class="card2 p-3 rounded-xl text-center">
+                <p class="text-[8px] uppercase mb-1" style="color:var(--text-dim)">Invested</p>
+                <p id="port-invested" class="font-black text-sm">$0</p>
+            </div>
+            <div class="card2 p-3 rounded-xl text-center">
+                <p class="text-[8px] uppercase mb-1" style="color:var(--text-dim)">Value</p>
+                <p id="port-value" class="font-black text-sm">$0</p>
+            </div>
+            <div class="card2 p-3 rounded-xl text-center">
+                <p class="text-[8px] uppercase mb-1" style="color:var(--text-dim)">PnL</p>
+                <p id="port-pnl" class="font-black text-sm">--</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sort controls -->
+    <div class="flex gap-2 mb-3 overflow-x-auto no-scrollbar">
+        <button onclick="setSummarySort('name')" id="sort-name" class="card2 px-3 py-2 text-[10px] font-bold rounded-lg whitespace-nowrap" style="color:var(--text-dim)">Name</button>
+        <button onclick="setSummarySort('value')" id="sort-value" class="card2 px-3 py-2 text-[10px] font-bold rounded-lg whitespace-nowrap" style="color:var(--text-dim)">Value ↕</button>
+        <button onclick="setSummarySort('pnl')" id="sort-pnl" class="card2 px-3 py-2 text-[10px] font-bold rounded-lg whitespace-nowrap" style="color:var(--text-dim)">PnL ↕</button>
+        <button onclick="setSummarySort('invested')" id="sort-invested" class="card2 px-3 py-2 text-[10px] font-bold rounded-lg whitespace-nowrap" style="color:var(--text-dim)">Invested ↕</button>
+    </div>
+
+    <div id="summary-cards" class="space-y-3"></div>
+</div>
+
+<!-- Universal Actions -->
+<div class="grid grid-cols-2 gap-2 mt-6 action-btn">
+    <button onclick="exportJSON()" class="card py-3 text-[10px] uppercase font-bold" style="border:1px solid #1d3461;color:#5b8dd9">💾 Backup</button>
+    <button onclick="triggerRestore()" class="card py-3 text-[10px] uppercase font-bold" style="border:1px solid #1a3d2e;color:#2ebd85">📂 Restore</button>
+    <button onclick="openBinanceModal()" class="card py-3 text-[10px] uppercase font-bold col-span-2" style="border:1px solid #3d3000;color:var(--yellow)">⚡ Import from Binance API</button>
+    <button onclick="screenshotMode()" class="card py-3 text-[10px] uppercase font-bold col-span-2">📷 Snapshot Mode</button>
+</div>
+<input type="file" id="restore-file" class="hidden" accept=".json" onchange="importJSON(event)">
+
+<!-- Realized PnL Modal -->
+<div id="realized-modal" class="modal-overlay hidden" onclick="closeRealizedModal(event)">
+    <div class="modal-panel" id="realized-panel">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-base font-black">Realized PnL</h2>
+            <button onclick="document.getElementById('realized-modal').classList.add('hidden')" class="text-2xl leading-none" style="color:var(--text-dim)">×</button>
+        </div>
+        <div id="realized-content"></div>
+        <div class="mt-4 pt-4" style="border-top:1px solid var(--border)">
+            <p class="text-[9px] uppercase mb-2 font-bold" style="color:var(--text-dim)">+ Add Closed Trade</p>
+            <div class="flex gap-2 mb-2">
+                <input type="number" inputmode="decimal" id="r-buy" placeholder="Buy Price" class="flex-1 text-sm">
+                <input type="number" inputmode="decimal" id="r-sell" placeholder="Sell Price" class="flex-1 text-sm">
+                <input type="number" inputmode="decimal" id="r-qty" placeholder="Qty" class="flex-1 text-sm">
+            </div>
+            <button onclick="addRealizedTrade()" class="btn-yellow w-full py-3 rounded-xl text-sm font-bold">Add Closed Trade</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- Binance API Modal                        -->
+<!-- ══════════════════════════════════════════ -->
+<div id="binance-modal" class="modal-overlay hidden" onclick="closeBinanceModal(event)">
+    <div class="modal-panel" style="max-height:90vh">
+
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-base font-black">⚡ Binance Import</h2>
+            <button onclick="document.getElementById('binance-modal').classList.add('hidden')" class="text-2xl leading-none" style="color:var(--text-dim)">×</button>
+        </div>
+
+        <!-- Tabs: Import / Guide -->
+        <div class="flex gap-0 mb-4 rounded-xl overflow-hidden" style="border:1px solid var(--border)">
+            <button id="bn-tab-import" onclick="setBnTab('import')" class="flex-1 py-2 text-xs font-bold transition-all" style="background:var(--yellow);color:#000">🔑 Import</button>
+            <button id="bn-tab-guide" onclick="setBnTab('guide')" class="flex-1 py-2 text-xs font-bold transition-all" style="background:transparent;color:var(--text-dim)">📖 كيف تحصل على API</button>
+        </div>
+
+        <!-- ── IMPORT PANEL ── -->
+        <div id="bn-panel-import">
+            <!-- Security notice -->
+            <div class="rounded-xl p-3 mb-4 text-xs" style="background:rgba(252,213,53,0.08);border:1px solid rgba(252,213,53,0.25)">
+                <p class="font-black mb-1" style="color:var(--yellow)">⚠️ تنبيه أمني</p>
+                <p style="color:var(--text-dim)">استخدم <strong style="color:var(--text)">Read Only</strong> فقط عند إنشاء الـ API Key. الـ Key يبقى في متصفحك فقط ولا يُرسل لأي سيرفر خارجي.</p>
+            </div>
+
+            <!-- Saved key indicator -->
+            <div id="bn-saved-indicator" class="hidden rounded-xl p-3 mb-3 flex justify-between items-center" style="background:rgba(46,189,133,0.1);border:1px solid rgba(46,189,133,0.3)">
+                <div>
+                    <p class="text-xs font-bold" style="color:var(--green)">✅ API Key محفوظ</p>
+                    <p id="bn-saved-key-label" class="text-[9px] mt-0.5" style="color:var(--text-dim)"></p>
+                </div>
+                <button onclick="clearSavedKey()" class="text-[9px] px-2 py-1 rounded-lg font-bold" style="background:rgba(246,70,93,0.15);color:var(--red)">حذف</button>
+            </div>
+
+            <div class="space-y-3 mb-4">
+                <div>
+                    <label class="text-[9px] uppercase font-bold block mb-1" style="color:var(--text-dim)">API Key</label>
+                    <div class="relative">
+                        <input type="password" id="bn-api-key" placeholder="أدخل API Key" class="w-full pr-10 text-sm font-mono">
+                        <button onclick="toggleKeyVis('bn-api-key','eye1')" class="absolute right-3 top-1/2 -translate-y-1/2 text-base" id="eye1">👁</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-[9px] uppercase font-bold block mb-1" style="color:var(--text-dim)">Secret Key</label>
+                    <div class="relative">
+                        <input type="password" id="bn-secret-key" placeholder="أدخل Secret Key" class="w-full pr-10 text-sm font-mono">
+                        <button onclick="toggleKeyVis('bn-secret-key','eye2')" class="absolute right-3 top-1/2 -translate-y-1/2 text-base" id="eye2">👁</button>
+                    </div>
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" id="bn-save-key" class="w-4 h-4 rounded" style="width:16px;height:16px;accent-color:var(--yellow)">
+                    <span class="text-xs" style="color:var(--text-dim)">احفظ الـ Key في المتصفح (localStorage)</span>
+                </label>
+            </div>
+
+            <!-- Mode selector -->
+            <div class="mb-4">
+                <p class="text-[9px] uppercase font-bold mb-2" style="color:var(--text-dim)">ماذا تريد تجلب؟</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="flex items-center gap-2 card2 p-3 rounded-xl cursor-pointer">
+                        <input type="radio" name="bn-mode" value="spot" checked style="accent-color:var(--yellow)">
+                        <div>
+                            <p class="text-xs font-bold">Spot</p>
+                            <p class="text-[9px]" style="color:var(--text-dim)">أرصدة Spot</p>
+                        </div>
+                    </label>
+                    <label class="flex items-center gap-2 card2 p-3 rounded-xl cursor-pointer">
+                        <input type="radio" name="bn-mode" value="trades" style="accent-color:var(--yellow)">
+                        <div>
+                            <p class="text-xs font-bold">My Trades</p>
+                            <p class="text-[9px]" style="color:var(--text-dim)">صفقاتي (90 يوم)</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Min balance filter -->
+            <div class="mb-4">
+                <label class="text-[9px] uppercase font-bold block mb-1" style="color:var(--text-dim)">تجاهل الأرصدة أقل من ($)</label>
+                <input type="number" inputmode="decimal" id="bn-min-val" value="1" class="w-full text-sm">
+            </div>
+
+            <!-- Import mode -->
+            <div class="mb-4">
+                <p class="text-[9px] uppercase font-bold mb-2" style="color:var(--text-dim)">عند الاستيراد</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="flex items-center gap-2 card2 p-3 rounded-xl cursor-pointer">
+                        <input type="radio" name="bn-import-mode" value="merge" checked style="accent-color:var(--yellow)">
+                        <div>
+                            <p class="text-xs font-bold">دمج</p>
+                            <p class="text-[9px]" style="color:var(--text-dim)">أضف للتابات الموجودة</p>
+                        </div>
+                    </label>
+                    <label class="flex items-center gap-2 card2 p-3 rounded-xl cursor-pointer">
+                        <input type="radio" name="bn-import-mode" value="replace" style="accent-color:var(--yellow)">
+                        <div>
+                            <p class="text-xs font-bold">استبدال</p>
+                            <p class="text-[9px]" style="color:var(--text-dim)">احذف القديم وابدأ جديد</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <button onclick="runBinanceImport()" id="bn-import-btn" class="btn-yellow w-full py-3 rounded-xl text-sm font-bold">⚡ استيراد الآن</button>
+            <div id="bn-status" class="mt-3 text-xs text-center font-bold hidden" style="color:var(--text-dim)"></div>
+            <div id="bn-preview" class="mt-3 hidden"></div>
+        </div>
+
+        <!-- ── GUIDE PANEL ── -->
+        <div id="bn-panel-guide" class="hidden space-y-3 pb-2">
+
+            <div class="rounded-xl p-3" style="background:var(--card2)">
+                <p class="text-xs font-black mb-2" style="color:var(--yellow)">📍 الخطوة 1 — افتح API Management</p>
+                <p class="text-[11px] leading-relaxed" style="color:var(--text-dim)">Binance → أيقونة حسابك → <strong style="color:var(--text)">API Management</strong></p>
+            </div>
+
+            <div class="rounded-xl p-3" style="background:var(--card2)">
+                <p class="text-xs font-black mb-2" style="color:var(--yellow)">📍 الخطوة 2 — أنشئ API Key</p>
+                <p class="text-[11px] leading-relaxed" style="color:var(--text-dim)">اختر <strong style="color:var(--text)">System Generated</strong> وسمّه مثلاً: <span style="color:var(--yellow);font-family:monospace">CryptoLadder</span></p>
+            </div>
+
+            <div class="rounded-xl p-3" style="background:var(--card2)">
+                <p class="text-xs font-black mb-3" style="color:var(--yellow)">📍 الخطوة 3 — الإعدادات الآمنة</p>
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center py-2" style="border-bottom:1px solid var(--border)">
+                        <span class="text-[11px]" style="color:var(--text)">Enable Reading</span>
+                        <span class="text-xs font-black px-2 py-0.5 rounded" style="background:rgba(46,189,133,0.2);color:var(--green)">✅ فعّل</span>
+                    </div>
+                    <div class="flex justify-between items-center py-2" style="border-bottom:1px solid var(--border)">
+                        <span class="text-[11px]" style="color:var(--text)">Enable Spot Trading</span>
+                        <span class="text-xs font-black px-2 py-0.5 rounded" style="background:rgba(246,70,93,0.2);color:var(--red)">❌ أوقف</span>
+                    </div>
+                    <div class="flex justify-between items-center py-2" style="border-bottom:1px solid var(--border)">
+                        <span class="text-[11px]" style="color:var(--text)">Enable Withdrawals</span>
+                        <span class="text-xs font-black px-2 py-0.5 rounded" style="background:rgba(246,70,93,0.2);color:var(--red)">❌ أوقف دايماً</span>
+                    </div>
+                    <div class="flex justify-between items-center py-2">
+                        <span class="text-[11px]" style="color:var(--text)">Enable Futures</span>
+                        <span class="text-xs font-black px-2 py-0.5 rounded" style="background:rgba(246,70,93,0.2);color:var(--red)">❌ أوقف</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rounded-xl p-3" style="background:var(--card2)">
+                <p class="text-xs font-black mb-2" style="color:var(--yellow)">📍 الخطوة 4 — احفظ الـ Secret Key</p>
+                <p class="text-[11px] leading-relaxed" style="color:var(--text-dim)">الـ <strong style="color:var(--text)">Secret Key</strong> يظهر <strong style="color:var(--red)">مرة وحدة فقط</strong> عند الإنشاء — انسخه واحفظه فوراً في مكان آمن.</p>
+            </div>
+
+            <div class="rounded-xl p-3" style="background:rgba(246,70,93,0.08);border:1px solid rgba(246,70,93,0.2)">
+                <p class="text-xs font-black mb-2" style="color:var(--red)">🔒 لماذا Read Only آمن؟</p>
+                <div class="space-y-1 text-[11px]" style="color:var(--text-dim)">
+                    <p>✅ يشوف الأرصدة فقط</p>
+                    <p>❌ ما يقدر يبيع أو يشتري</p>
+                    <p>❌ ما يقدر يسحب أي شيء</p>
+                    <p>❌ ما يقدر يغير الإعدادات</p>
+                </div>
+            </div>
+
+            <div class="rounded-xl p-3" style="background:var(--card2)">
+                <p class="text-xs font-black mb-2" style="color:var(--yellow)">💡 نصائح إضافية</p>
+                <div class="space-y-1 text-[11px]" style="color:var(--text-dim)">
+                    <p>🔑 غيّر الـ API Key كل فترة كإجراء احترازي</p>
+                    <p>📵 الموقع لا يرسل بياناتك لأي سيرفر</p>
+                    <p>🗑️ لو نسيت Secret Key — احذف وأنشئ جديد</p>
+                    <p>🌐 الطلبات تذهب مباشرة لـ Binance فقط</p>
+                </div>
+            </div>
+
+            <button onclick="setBnTab('import')" class="btn-yellow w-full py-3 rounded-xl text-sm font-bold mt-2">← العودة للاستيراد</button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+let state = {
+    activeTabIndex: 0,
+    tabs: [
+        { name: 'BTCUSDT', entries: [{ price: '', qty: '' }], currentPrice: '', realizedTrades: [], isSummary: false },
+        { name: 'SUMMARY', entries: [], currentPrice: '', realizedTrades: [], isSummary: true }
+    ],
+    mode: 'overall',
+    theme: 'dark',
+    summarySort: { key: 'name', dir: 1 },
+    autoRefreshInterval: null
+};
+
+let autoRefreshActive = false;
+let autoRefreshTimer = null;
+
+// ─────────────────────────────────────────
+// DB (IndexedDB with localStorage fallback)
+// ─────────────────────────────────────────
+const DB_NAME = 'CryptoLadderPRO';
+const DB_STORE = 'state';
+let db = null;
+
+async function initDB() {
+    return new Promise((resolve) => {
+        if (!window.indexedDB) { resolve(false); return; }
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => e.target.result.createObjectStore(DB_STORE);
+        req.onsuccess = e => { db = e.target.result; resolve(true); };
+        req.onerror = () => resolve(false);
+    });
+}
+
+async function save() {
+    const data = JSON.stringify(state);
+    // Primary: IndexedDB
+    if (db) {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(data, 'main');
+    }
+    // Fallback: localStorage
+    try { localStorage.setItem('ladder_binance_v2', data); } catch(e) {}
+    // Auto-backup every 24h
+    const lastBackup = localStorage.getItem('last_backup_ts');
+    if (!lastBackup || Date.now() - parseInt(lastBackup) > 86400000) {
+        try {
+            localStorage.setItem('ladder_auto_backup', data);
+            localStorage.setItem('last_backup_ts', Date.now().toString());
+        } catch(e) {}
+    }
+}
+
+async function loadFromDB() {
+    return new Promise((resolve) => {
+        if (!db) { resolve(null); return; }
+        const tx = db.transaction(DB_STORE, 'readonly');
+        const req = tx.objectStore(DB_STORE).get('main');
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = () => resolve(null);
+    });
+}
+
+// ─────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────
+function smartFormat(num, isCurrency = true) {
+    if (num === null || num === undefined || isNaN(num)) return '--';
+    const prefix = isCurrency ? '$' : '';
+    const abs = Math.abs(num);
+    let decimals;
+    if (abs === 0) decimals = 2;
+    else if (abs >= 10000) decimals = 2;
+    else if (abs >= 1000)  decimals = 2;
+    else if (abs >= 100)   decimals = 3;
+    else if (abs >= 1)     decimals = 4;
+    else if (abs >= 0.01)  decimals = 6;
+    else if (abs >= 0.0001) decimals = 8;
+    else decimals = 10;
+
+    const formatted = abs.toLocaleString(undefined, {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+    });
+    return `${prefix}${num < 0 ? '-' : ''}${formatted}`;
+}
+
+function smartQty(num) {
+    if (!num) return '0';
+    const abs = Math.abs(num);
+    if (abs >= 1000) return num.toLocaleString(undefined, {maximumFractionDigits: 2});
+    if (abs >= 1)    return num.toFixed(4);
+    return num.toFixed(8);
+}
+
+function debounce(fn, delay) {
+    let t; return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), delay); };
+}
+
+const debouncedSave = debounce(save, 400);
+
+function showToast(msg, duration = 2000) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), duration);
+}
+
+// ─────────────────────────────────────────
+// THEME
+// ─────────────────────────────────────────
+function toggleTheme() {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    applyTheme();
+    save();
+}
+function applyTheme() {
+    if (state.theme === 'light') {
+        document.body.classList.add('light-mode');
+        document.getElementById('theme-btn').textContent = '☀️';
+    } else {
+        document.body.classList.remove('light-mode');
+        document.getElementById('theme-btn').textContent = '🌙';
+    }
+}
+
+// ─────────────────────────────────────────
+// TABS
+// ─────────────────────────────────────────
+function renderTabs() {
+    const container = document.getElementById('tab-container');
+    container.innerHTML = state.tabs.map((tab, i) => {
+        const isActive = state.activeTabIndex === i;
+        const isSummary = tab.isSummary;
+        const canMoveLeft  = i > 0;
+        const canMoveRight = i < state.tabs.length - 1;
+
+        return `<div class="tab-pill ${isActive ? 'tab-active' : 'tab-item'}"
+            id="tab-el-${i}"
+            draggable="true"
+            onclick="switchTab(${i})"
+            ondragstart="onDragStart(event,${i})"
+            ondragover="onDragOver(event,${i})"
+            ondragleave="onDragLeave(event,${i})"
+            ondrop="onDrop(event,${i})"
+            ondragend="onDragEnd()">
+            <span class="pointer-events-none">${isSummary ? '📊 ' : ''}${tab.name}</span>
+            <span class="move-btns" onclick="event.stopPropagation()">
+                ${canMoveLeft  ? `<span class="move-btn" onclick="moveTab(${i},-1)" title="Move left">←</span>` : ''}
+                ${canMoveRight ? `<span class="move-btn" onclick="moveTab(${i},1)"  title="Move right">→</span>` : ''}
+            </span>
+            ${!isSummary ? `<span class="del-tab-btn action-btn" onclick="deleteTab(event,${i})">×</span>` : ''}
+        </div>`;
+    }).join('');
+
+    const activeTab = state.tabs[state.activeTabIndex];
+    if (!activeTab.isSummary) {
+        document.getElementById('coin-ticker').value = activeTab.name;
+        document.getElementById('current-price').value = activeTab.currentPrice || '';
+    }
+}
+
+// ── Drag & Drop ──
+let dragSrcIdx = null;
+
+function onDragStart(e, i) {
+    dragSrcIdx = i;
+    e.dataTransfer.effectAllowed = 'move';
+    setTimeout(() => document.getElementById(`tab-el-${i}`)?.classList.add('dragging'), 0);
+}
+function onDragOver(e, i) {
+    if (dragSrcIdx === null || dragSrcIdx === i) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    document.querySelectorAll('.tab-pill').forEach(t => t.classList.remove('drag-over'));
+    document.getElementById(`tab-el-${i}`)?.classList.add('drag-over');
+}
+function onDragLeave(e, i) {
+    document.getElementById(`tab-el-${i}`)?.classList.remove('drag-over');
+}
+function onDrop(e, targetIdx) {
+    e.preventDefault();
+    if (dragSrcIdx === null || dragSrcIdx === targetIdx) return;
+    const dragged = state.tabs.splice(dragSrcIdx, 1)[0];
+    const adjustedTarget = dragSrcIdx < targetIdx ? targetIdx - 1 : targetIdx;
+    state.tabs.splice(adjustedTarget, 0, dragged);
+    if (state.activeTabIndex === dragSrcIdx) state.activeTabIndex = adjustedTarget;
+    else if (state.activeTabIndex > dragSrcIdx && state.activeTabIndex <= adjustedTarget) state.activeTabIndex--;
+    else if (state.activeTabIndex < dragSrcIdx && state.activeTabIndex >= adjustedTarget) state.activeTabIndex++;
+    dragSrcIdx = null;
+    save(); renderTabs(); render();
+    showToast('Tab moved');
+}
+function onDragEnd() {
+    dragSrcIdx = null;
+    document.querySelectorAll('.tab-pill').forEach(t => { t.classList.remove('dragging','drag-over'); });
+}
+
+// ── Move with arrows ──
+function moveTab(i, dir) {
+    const target = i + dir;
+    if (target < 0 || target >= state.tabs.length) return;
+    const tmp = state.tabs[i];
+    state.tabs[i] = state.tabs[target];
+    state.tabs[target] = tmp;
+    if (state.activeTabIndex === i) state.activeTabIndex = target;
+    else if (state.activeTabIndex === target) state.activeTabIndex = i;
+    save(); renderTabs(); render();
+}
+
+function switchTab(i) {
+    state.activeTabIndex = i;
+    renderTabs();
+    render();
+}
+
+function addNewTab() {
+    const summaryIdx = state.tabs.findIndex(t => t.isSummary);
+    const newTab = { name: 'NEW COIN', entries: [{ price: '', qty: '' }], currentPrice: '', realizedTrades: [], isSummary: false };
+    state.tabs.splice(summaryIdx, 0, newTab);
+    state.activeTabIndex = summaryIdx;
+    save(); renderTabs(); render();
+    showToast('New coin tab created');
+}
+
+function deleteTab(e, i) {
+    e.stopPropagation();
+    if (state.tabs[i].isSummary) return;
+    if (!confirm(`Delete tab "${state.tabs[i].name}"?`)) return;
+    if (state.activeTabIndex >= i) state.activeTabIndex = Math.max(0, state.activeTabIndex - 1);
+    state.tabs.splice(i, 1);
+    save(); renderTabs(); render();
+    showToast('Tab deleted');
+}
+
+function renameTab(val) {
+    if (state.tabs[state.activeTabIndex].isSummary) return;
+    state.tabs[state.activeTabIndex].name = val.toUpperCase() || 'COIN';
+    save(); renderTabs();
+}
+
+// ─────────────────────────────────────────
+// PRICE FETCH
+// ─────────────────────────────────────────
+async function fetchBinancePrice() {
+    const tab = state.tabs[state.activeTabIndex];
+    if (tab.isSummary) return;
+    const ticker = tab.name.toUpperCase().trim();
+    const statusEl = document.getElementById('status-msg');
+    const btn = document.getElementById('sync-btn');
+    statusEl.innerHTML = `<span class="spinner"></span> FETCHING...`;
+    btn.style.opacity = '0.5';
+    try {
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${ticker}`);
+        const data = await res.json();
+        if (data.price) {
+            const price = parseFloat(data.price);
+            document.getElementById('current-price').value = price;
+            tab.currentPrice = price;
+            statusEl.innerHTML = `<span class="pulse"></span> SYNCED`;
+            statusEl.style.color = 'var(--green)';
+            calculate();
+            save();
+        } else {
+            statusEl.textContent = data.msg || 'SYMBOL NOT FOUND';
+            statusEl.style.color = 'var(--red)';
+        }
+    } catch(err) {
+        statusEl.textContent = 'NETWORK ERROR';
+        statusEl.style.color = 'var(--red)';
+    }
+    btn.style.opacity = '1';
+}
+
+async function syncAllPrices() {
+    const btn = document.getElementById('sync-all-btn');
+    btn.innerHTML = '<span class="spinner"></span>';
+    let synced = 0;
+    const promises = state.tabs
+        .filter(t => !t.isSummary && t.name !== 'NEW COIN')
+        .map(async tab => {
+            try {
+                const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${tab.name.toUpperCase().trim()}`);
+                const data = await res.json();
+                if (data.price) { tab.currentPrice = parseFloat(data.price); synced++; }
+            } catch(e) {}
+        });
+    await Promise.all(promises);
+    save();
+    renderSummaryCards();
+    btn.textContent = '⚡ Update All';
+    showToast(`${synced} prices updated`);
+}
+
+function toggleAutoRefresh() {
+    const btn = document.getElementById('auto-btn');
+    if (autoRefreshActive) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshActive = false;
+        btn.style.color = 'var(--text-dim)';
+        btn.textContent = 'AUTO';
+        showToast('Auto-refresh OFF');
+    } else {
+        autoRefreshActive = true;
+        btn.style.color = 'var(--green)';
+        btn.innerHTML = '<span class="pulse"></span> AUTO';
+        fetchBinancePrice();
+        autoRefreshTimer = setInterval(fetchBinancePrice, 30000);
+        showToast('Auto-refresh ON (30s)');
+    }
+}
+
+// ─────────────────────────────────────────
+// CALCULATE
+// ─────────────────────────────────────────
+function calculate() {
+    const tab = state.tabs[state.activeTabIndex];
+    if (tab.isSummary) return;
+    tab.currentPrice = parseFloat(document.getElementById('current-price').value) || 0;
+
+    let totalCost = 0, totalQty = 0;
+    tab.entries.forEach(e => {
+        const p = parseFloat(e.price) || 0;
+        const q = parseFloat(e.qty) || 0;
+        totalCost += p * q;
+        totalQty += q;
+    });
+
+    const avg = totalQty > 0 ? totalCost / totalQty : 0;
+    const current = tab.currentPrice;
+    const currentValue = totalQty * current;
+
+    document.getElementById('res-avg').textContent = smartFormat(avg);
+    document.getElementById('res-cost').textContent = smartFormat(totalCost);
+    document.getElementById('res-shares').textContent = smartQty(totalQty);
+    // Break-even removed (same as avg entry)
+
+    if (current > 0) {
+        document.getElementById('res-value').textContent = smartFormat(currentValue);
+    } else {
+        document.getElementById('res-value').textContent = '--';
+    }
+
+    const plEl = document.getElementById('res-pl');
+    if (current > 0 && avg > 0) {
+        const plVal = currentValue - totalCost;
+        const plPerc = ((current - avg) / avg) * 100;
+        plEl.textContent = `${plVal >= 0 ? '+' : ''}${smartFormat(plVal)} (${plPerc >= 0 ? '+' : ''}${plPerc.toFixed(2)}%)`;
+        plEl.style.color = plVal >= 0 ? 'var(--green)' : 'var(--red)';
+    } else {
+        plEl.textContent = '--';
+        plEl.style.color = 'var(--text-dim)';
+    }
+
+    // Realized summary
+    updateRealizedSummaryLabel(tab);
+
+    if (state.mode === 'ladder') renderLadder(tab);
+    debouncedSave();
+}
+
+// ─────────────────────────────────────────
+// ENTRIES
+// ─────────────────────────────────────────
+function render() {
+    const tab = state.tabs[state.activeTabIndex];
+    document.getElementById('coin-header-ui').style.display = tab.isSummary ? 'none' : 'block';
+    document.getElementById('entries-view').style.display = (!tab.isSummary && state.mode === 'overall') ? 'block' : 'none';
+    document.getElementById('analysis-view').style.display = (!tab.isSummary && state.mode === 'ladder') ? 'block' : 'none';
+    document.getElementById('summary-view').style.display = tab.isSummary ? 'block' : 'none';
+
+    const modeOverall = document.getElementById('btn-mode-overall');
+    const modeLadder = document.getElementById('btn-mode-ladder');
+    if (!tab.isSummary) {
+        modeOverall.classList.toggle('active', state.mode === 'overall');
+        modeLadder.classList.toggle('active', state.mode === 'ladder');
+    }
+
+    if (tab.isSummary) {
+        renderSummaryCards();
+    } else if (state.mode === 'overall') {
+        renderEntries(tab);
+        calculate();
+    } else {
+        calculate();
+    }
+}
+
+function renderEntries(tab) {
+    const list = document.getElementById('entry-list');
+    list.innerHTML = '';
+    tab.entries.forEach((e, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'entry-wrap';
+        wrap.innerHTML = `
+            <div class="entry-delete-bg"><span>🗑</span></div>
+            <div class="entry-card" id="ecard-${i}" data-index="${i}">
+                <div class="flex-1">
+                    <label class="text-[9px] uppercase mb-1 block" style="color:var(--text-dim)">Buy Price</label>
+                    <input type="number" inputmode="decimal" step="any" value="${e.price}" oninput="updateEntry(${i},'price',this.value)" placeholder="0.00">
+                </div>
+                <div class="flex-1">
+                    <label class="text-[9px] uppercase mb-1 block" style="color:var(--text-dim)">Quantity</label>
+                    <input type="number" inputmode="decimal" step="any" value="${e.qty}" oninput="updateEntry(${i},'qty',this.value)" placeholder="0.00">
+                </div>
+            </div>`;
+        list.appendChild(wrap);
+        initSwipe(wrap, i);
+    });
+}
+
+function initSwipe(wrap, idx) {
+    const card = wrap.querySelector('.entry-card');
+    let startX = 0, currentX = 0, swiping = false;
+    const THRESHOLD = 70;
+
+    card.addEventListener('touchstart', e => {
+        startX = e.touches[0].clientX;
+        swiping = true;
+    }, { passive: true });
+
+    card.addEventListener('touchmove', e => {
+        if (!swiping) return;
+        currentX = e.touches[0].clientX - startX;
+        if (currentX < 0) card.style.transform = `translateX(${Math.max(currentX, -THRESHOLD)}px)`;
+    }, { passive: true });
+
+    card.addEventListener('touchend', () => {
+        if (currentX < -THRESHOLD + 5) {
+            removeEntry(idx);
+        } else {
+            card.style.transform = '';
+        }
+        swiping = false; currentX = 0;
+    });
+}
+
+function setMode(m) {
+    state.mode = m;
+    save();
+    render();
+}
+
+function addEntry() {
+    state.tabs[state.activeTabIndex].entries.push({ price: '', qty: '' });
+    render();
+    save();
+    setTimeout(() => {
+        const inputs = document.querySelectorAll('#entry-list input');
+        if (inputs.length) inputs[inputs.length - 2].focus();
+    }, 50);
+}
+
+function updateEntry(i, f, v) {
+    state.tabs[state.activeTabIndex].entries[i][f] = v;
+    calculate();
+    save();
+}
+
+function removeEntry(i) {
+    if (state.tabs[state.activeTabIndex].entries.length <= 1) {
+        showToast('Must have at least one entry');
+        return;
+    }
+    state.tabs[state.activeTabIndex].entries.splice(i, 1);
+    render();
+    save();
+    showToast('Entry removed');
+}
+
+// ─────────────────────────────────────────
+// LADDER
+// ─────────────────────────────────────────
+function renderLadder(tab) {
+    const view = document.getElementById('analysis-view');
+    const marketPrice = parseFloat(tab.currentPrice) || 0;
+    let sorted = [...tab.entries].filter(e => parseFloat(e.price) > 0 && parseFloat(e.qty) > 0)
+        .sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
+
+    if (!sorted.length) {
+        view.innerHTML = `<p class="text-center py-8 text-sm" style="color:var(--text-dim)">No valid entries. Add price & qty in Overall view.</p>`;
+        return;
+    }
+
+    let tC = 0, tQ = 0;
+    let html = '';
+
+    sorted.forEach((e, i) => {
+        const buyPrice = parseFloat(e.price);
+        const qty      = parseFloat(e.qty);
+        tC += buyPrice * qty;
+        tQ += qty;
+        const avgSoFar = tC / tQ;
+
+        const isProfit   = marketPrice > 0 && marketPrice >= buyPrice;
+        const stepPlVal  = marketPrice > 0 ? (marketPrice - buyPrice) * qty : 0;
+        const stepPlPerc = marketPrice > 0 ? ((marketPrice - buyPrice) / buyPrice) * 100 : 0;
+
+        const targetPrice = buyPrice * 1.5;
+        const progPct = marketPrice > 0
+            ? Math.min(100, Math.max(0, ((marketPrice - buyPrice) / (targetPrice - buyPrice)) * 100))
+            : 0;
+        const accentColor  = !marketPrice ? 'var(--border)' : (isProfit ? 'var(--green)' : 'var(--red)');
+        const plSign       = stepPlVal >= 0 ? '+' : '';
+        const percSign     = stepPlPerc >= 0 ? '+' : '';
+        const progLabel    = marketPrice > 0
+            ? `Market at ${progPct.toFixed(0)}% of target range (+50%)`
+            : 'Enter market price to see progress';
+
+        html += `
+        <div id="step-${i}" class="card overflow-hidden" style="border-left:3px solid ${accentColor};margin-bottom:12px;">
+
+            <!-- ── Main visible row ── -->
+            <div style="padding:16px;">
+
+                <!-- Top: step badge + price / PnL -->
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span style="background:var(--card2);font-size:11px;font-weight:700;color:var(--text-dim);padding:3px 9px;border-radius:6px;letter-spacing:.4px;">STEP ${i+1}</span>
+                        <div>
+                            <div style="font-size:22px;font-weight:700;color:var(--text);line-height:1.1;">${smartFormat(buyPrice)}</div>
+                            <div style="font-size:12px;color:var(--text-dim);margin-top:2px;">× ${smartQty(qty)} qty</div>
+                        </div>
+                    </div>
+                    ${marketPrice > 0 ? `
+                    <div style="text-align:right;">
+                        <div style="font-size:20px;font-weight:700;color:${accentColor};line-height:1.1;">${plSign}${smartFormat(stepPlVal)}</div>
+                        <div style="font-size:13px;font-weight:600;color:${accentColor};margin-top:2px;">${percSign}${stepPlPerc.toFixed(2)}%</div>
+                    </div>` : `<div style="font-size:12px;color:var(--text-dim);">No price</div>`}
+                </div>
+
+                <!-- Progress bar -->
+                <div style="margin-bottom:12px;">
+                    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);margin-bottom:5px;">
+                        <span>Entry</span><span>Break-even</span><span>+50% target</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" style="width:${progPct}%;background:${accentColor};"></div>
+                    </div>
+                    <div style="font-size:10px;color:var(--text-dim);margin-top:4px;">${progLabel}</div>
+                </div>
+
+                <!-- 3 stat pills -->
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+                    <div style="background:var(--card2);border-radius:8px;padding:9px 10px;">
+                        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);margin-bottom:4px;">Σ Qty</div>
+                        <div style="font-size:14px;font-weight:700;color:var(--text);">${smartQty(tQ)}</div>
+                    </div>
+                    <div style="background:var(--card2);border-radius:8px;padding:9px 10px;">
+                        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);margin-bottom:4px;">Σ Cost</div>
+                        <div style="font-size:14px;font-weight:700;color:var(--text);">${smartFormat(tC)}</div>
+                    </div>
+                    <div style="background:var(--card2);border-radius:8px;padding:9px 10px;">
+                        <div style="font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);margin-bottom:4px;">Avg Entry</div>
+                        <div style="font-size:14px;font-weight:700;color:var(--yellow);">${smartFormat(avgSoFar)}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Expand toggle ── -->
+            <div onclick="toggleStep('step-${i}')" style="border-top:1px solid var(--border);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">
+                <span style="font-size:12px;font-weight:600;color:var(--text-dim);">🎯 Target Calculator</span>
+                <span class="rotate-icon" style="color:var(--text-dim);font-size:14px;">▼</span>
+            </div>
+
+            <!-- ── Collapsible calculators ── -->
+            <div class="collapsible-content" style="background:var(--bg);">
+                <div style="padding:16px;display:flex;flex-direction:column;gap:16px;border-top:1px solid var(--border);">
+
+                    <!-- Price calculator -->
+                    <div>
+                        <p style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);font-weight:700;margin-bottom:8px;">Target Price</p>
+                        <input type="number" inputmode="decimal" placeholder="Enter target price"
+                            style="font-size:15px;"
+                            oninput="calcCustomPrice(${buyPrice},${qty},this.value,'cp-${i}')">
+                        <p id="cp-${i}" style="font-size:13px;font-weight:700;margin-top:8px;">--</p>
+                    </div>
+
+                    <!-- % calculator -->
+                    <div style="padding-bottom:4px;">
+                        <p style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);font-weight:700;margin-bottom:8px;">Target %</p>
+                        <div style="display:flex;gap:8px;">
+                            <select id="perc-toggle-${i}" style="width:60px;font-size:15px;" onchange="calcCustomPerc(${buyPrice},${qty},${i})">
+                                <option value="plus">+</option>
+                                <option value="minus">−</option>
+                            </select>
+                            <input type="number" inputmode="decimal" id="perc-input-${i}" placeholder="Percentage"
+                                style="flex:1;font-size:15px;"
+                                oninput="calcCustomPerc(${buyPrice},${qty},${i})">
+                        </div>
+                        <p id="perc-res-${i}" style="font-size:13px;font-weight:700;margin-top:8px;">--</p>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+    });
+
+    view.innerHTML = html;
+}
+
+function toggleStep(id) { document.getElementById(id).classList.toggle('open'); }
+
+function calcCustomPrice(buy, qty, target, resId) {
+    const t = parseFloat(target);
+    const el = document.getElementById(resId);
+    if (!t || t <= 0) { el.textContent = '--'; return; }
+    const diff = t - buy;
+    const perc = (diff / buy) * 100;
+    el.textContent = `P/L: ${diff >= 0 ? '+' : ''}${smartFormat(diff * qty)} (${perc.toFixed(2)}%)  |  Target: ${smartFormat(t)}`;
+    el.style.color = diff >= 0 ? 'var(--green)' : 'var(--red)';
+}
+
+function calcCustomPerc(buy, qty, idx) {
+    const perc = parseFloat(document.getElementById(`perc-input-${idx}`).value);
+    const toggle = document.getElementById(`perc-toggle-${idx}`).value;
+    const el = document.getElementById(`perc-res-${idx}`);
+    if (!perc || perc <= 0) { el.textContent = '--'; return; }
+    const mult = toggle === 'plus' ? (1 + perc / 100) : (1 - perc / 100);
+    const targetPrice = buy * mult;
+    const pnl = (targetPrice - buy) * qty;
+    el.textContent = `Target: ${smartFormat(targetPrice)}  |  P/L: ${pnl >= 0 ? '+' : ''}${smartFormat(pnl)}`;
+    el.style.color = toggle === 'plus' ? 'var(--green)' : 'var(--red)';
+}
+
+// ─────────────────────────────────────────
+// SUMMARY
+// ─────────────────────────────────────────
+let summarySort = { key: 'name', dir: 1 };
+
+function setSummarySort(key) {
+    if (summarySort.key === key) summarySort.dir *= -1;
+    else { summarySort.key = key; summarySort.dir = 1; }
+    ['name','value','pnl','invested'].forEach(k => {
+        const btn = document.getElementById('sort-' + k);
+        if (btn) btn.style.color = k === key ? 'var(--yellow)' : 'var(--text-dim)';
+    });
+    renderSummaryCards();
+}
+
+function getSortedTabs() {
+    let tabs = state.tabs.filter(t => !t.isSummary).map(tab => {
+        let tCost = 0, tQty = 0;
+        tab.entries.forEach(e => {
+            tCost += (parseFloat(e.price) || 0) * (parseFloat(e.qty) || 0);
+            tQty += parseFloat(e.qty) || 0;
+        });
+        const avg = tQty > 0 ? tCost / tQty : 0;
+        const current = parseFloat(tab.currentPrice) || 0;
+        const value = tQty * current;
+        const pnlVal = current > 0 ? value - tCost : 0;
+        const pnlPerc = tCost > 0 && current > 0 ? (pnlVal / tCost) * 100 : 0;
+        return { tab, tCost, tQty, avg, current, value, pnlVal, pnlPerc };
+    });
+
+    tabs.sort((a, b) => {
+        let va, vb;
+        if (summarySort.key === 'name') { va = a.tab.name; vb = b.tab.name; return va.localeCompare(vb) * summarySort.dir; }
+        if (summarySort.key === 'value') { va = a.value; vb = b.value; }
+        else if (summarySort.key === 'pnl') { va = a.pnlVal; vb = b.pnlVal; }
+        else if (summarySort.key === 'invested') { va = a.tCost; vb = b.tCost; }
+        return (va - vb) * summarySort.dir;
+    });
+    return tabs;
+}
+
+function renderSummaryCards() {
+    const container = document.getElementById('summary-cards');
+    const sorted = getSortedTabs();
+
+    // Portfolio totals
+    let totalInvested = 0, totalValue = 0;
+    sorted.forEach(({ tCost, value }) => { totalInvested += tCost; totalValue += value; });
+    const totalPnl = totalValue - totalInvested;
+    const totalPnlPerc = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
+
+    document.getElementById('port-invested').textContent = smartFormat(totalInvested);
+    document.getElementById('port-value').textContent = totalValue > 0 ? smartFormat(totalValue) : '--';
+    const portPnlEl = document.getElementById('port-pnl');
+    if (totalValue > 0) {
+        portPnlEl.textContent = `${totalPnlPerc >= 0 ? '+' : ''}${totalPnlPerc.toFixed(2)}%`;
+        portPnlEl.style.color = totalPnl >= 0 ? 'var(--green)' : 'var(--red)';
+    } else {
+        portPnlEl.textContent = '--';
+        portPnlEl.style.color = 'var(--text-dim)';
+    }
+
+    if (!sorted.length) {
+        container.innerHTML = `<p class="text-center py-8 text-sm" style="color:var(--text-dim)">No coins added yet</p>`;
+        return;
+    }
+
+    container.innerHTML = sorted.map(({ tab, tCost, tQty, avg, current, value, pnlVal, pnlPerc }, idx) => {
+        const hasPrice = current > 0;
+        const entriesHTML = tab.entries.map((e, ei) => {
+            const ep = parseFloat(e.price) || 0;
+            const eq = parseFloat(e.qty) || 0;
+            const eInv = ep * eq;
+            const eVal = eq * current;
+            const ePnlV = hasPrice ? eVal - eInv : 0;
+            const ePnlP = eInv > 0 && hasPrice ? (ePnlV / eInv) * 100 : 0;
+            return `<div class="flex justify-between py-2" style="border-bottom:1px solid var(--border);font-size:11px">
+                <span style="color:var(--text-dim)">Entry ${ei + 1}</span>
+                <span>${smartFormat(ep)}</span>
+                <span>${smartQty(eq)}</span>
+                <span>${smartFormat(eInv)}</span>
+                <span class="${ePnlV >= 0 ? 'text-[#2ebd85]' : 'text-[#f6465d]'}" style="color:${ePnlV >= 0 ? 'var(--green)' : 'var(--red)'}">
+                    ${ePnlP.toFixed(2)}%
+                </span>
+            </div>`;
+        }).join('');
+
+        return `<div class="card p-4" style="border-left:3px solid ${!hasPrice ? 'var(--border)' : pnlVal >= 0 ? 'var(--green)' : 'var(--red)'}">
+            <div class="flex justify-between items-start mb-3">
+                <div>
+                    <span class="text-base font-black" style="color:var(--yellow)">${tab.name}</span>
+                    ${hasPrice ? `<span class="text-[9px] ml-2 px-2 py-0.5 rounded font-bold" style="background:var(--card2);color:var(--text-dim)">${smartFormat(current)}</span>` : ''}
+                </div>
+                <div class="text-right">
+                    ${hasPrice ? `<p class="text-base font-black" style="color:${pnlVal >= 0 ? 'var(--green)' : 'var(--red)'}">
+                        ${pnlVal >= 0 ? '+' : ''}${pnlPerc.toFixed(2)}%
+                    </p>
+                    <p class="text-[10px] font-bold" style="color:${pnlVal >= 0 ? 'var(--green)' : 'var(--red)'}">
+                        ${pnlVal >= 0 ? '+' : ''}${smartFormat(pnlVal)}
+                    </p>` : '<p style="color:var(--text-dim)" class="text-xs">No price</p>'}
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mb-3">
+                <div class="card2 p-2 rounded-lg text-center">
+                    <p class="text-[8px] uppercase mb-1" style="color:var(--text-dim)">Avg Entry</p>
+                    <p class="text-xs font-bold">${smartFormat(avg)}</p>
+                </div>
+                <div class="card2 p-2 rounded-lg text-center">
+                    <p class="text-[8px] uppercase mb-1" style="color:var(--text-dim)">Invested</p>
+                    <p class="text-xs font-bold">${smartFormat(tCost)}</p>
+                </div>
+                <div class="card2 p-2 rounded-lg text-center">
+                    <p class="text-[8px] uppercase mb-1" style="color:var(--text-dim)">Qty</p>
+                    <p class="text-xs font-bold">${smartQty(tQty)}</p>
+                </div>
+            </div>
+            ${hasPrice ? `<div class="card2 p-2 rounded-lg flex justify-between mb-3">
+                <span class="text-[9px]" style="color:var(--text-dim)">Current Value</span>
+                <span class="text-xs font-bold">${smartFormat(value)}</span>
+            </div>` : ''}
+            <button onclick="toggleBreakdown('bd-${idx}')" class="w-full py-2 rounded-lg text-[9px] uppercase font-bold" style="background:var(--card2);color:var(--text-dim)">
+                Show ${tab.entries.length} Entries ▾
+            </button>
+            <div id="bd-${idx}" class="hidden mt-3">
+                <div class="flex justify-between text-[9px] uppercase mb-1 px-1" style="color:var(--text-dim)">
+                    <span>Entry</span><span>Price</span><span>Qty</span><span>Invested</span><span>PnL%</span>
+                </div>
+                ${entriesHTML}
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function toggleBreakdown(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden');
+}
+
+// ─────────────────────────────────────────
+// REALIZED PnL
+// ─────────────────────────────────────────
+function updateRealizedSummaryLabel(tab) {
+    const trades = tab.realizedTrades || [];
+    const total = trades.reduce((s, t) => s + ((parseFloat(t.sell) - parseFloat(t.buy)) * parseFloat(t.qty)), 0);
+    const el = document.getElementById('realized-summary-label');
+    if (!trades.length) { el.textContent = '--'; el.style.color = 'var(--text-dim)'; return; }
+    el.textContent = `${total >= 0 ? '+' : ''}${smartFormat(total)} (${trades.length} trades)`;
+    el.style.color = total >= 0 ? 'var(--green)' : 'var(--red)';
+}
+
+function openRealizedModal() {
+    const tab = state.tabs[state.activeTabIndex];
+    if (tab.isSummary) return;
+    renderRealizedContent(tab);
+    document.getElementById('realized-modal').classList.remove('hidden');
+}
+
+function closeRealizedModal(e) {
+    if (e.target === document.getElementById('realized-modal'))
+        document.getElementById('realized-modal').classList.add('hidden');
+}
+
+function renderRealizedContent(tab) {
+    const trades = tab.realizedTrades || [];
+    const content = document.getElementById('realized-content');
+    if (!trades.length) {
+        content.innerHTML = `<p class="text-center py-4 text-sm" style="color:var(--text-dim)">No closed trades yet</p>`;
+        return;
+    }
+    let totalPnl = 0;
+    const rows = trades.map((t, i) => {
+        const pnl = (parseFloat(t.sell) - parseFloat(t.buy)) * parseFloat(t.qty);
+        totalPnl += pnl;
+        const pnlPerc = ((parseFloat(t.sell) - parseFloat(t.buy)) / parseFloat(t.buy)) * 100;
+        return `<div class="realized-row">
+            <div>
+                <div class="text-[9px]" style="color:var(--text-dim)">Buy: ${smartFormat(parseFloat(t.buy))} → Sell: ${smartFormat(parseFloat(t.sell))}</div>
+                <div class="text-[9px]" style="color:var(--text-dim)">Qty: ${smartQty(parseFloat(t.qty))}</div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="text-right">
+                    <div class="text-sm font-bold" style="color:${pnl >= 0 ? 'var(--green)' : 'var(--red)'}">
+                        ${pnl >= 0 ? '+' : ''}${smartFormat(pnl)}
+                    </div>
+                    <div class="text-[9px]" style="color:${pnl >= 0 ? 'var(--green)' : 'var(--red)'}">
+                        ${pnlPerc.toFixed(2)}%
+                    </div>
+                </div>
+                <button onclick="removeRealizedTrade(${i})" class="text-lg" style="color:var(--red)">×</button>
+            </div>
+        </div>`;
+    }).join('');
+
+    content.innerHTML = `
+        <div class="card2 p-3 rounded-xl flex justify-between items-center mb-3">
+            <span class="text-xs font-bold" style="color:var(--text-dim)">Total Realized</span>
+            <span class="text-base font-black" style="color:${totalPnl >= 0 ? 'var(--green)' : 'var(--red)'}">
+                ${totalPnl >= 0 ? '+' : ''}${smartFormat(totalPnl)}
+            </span>
+        </div>
+        ${rows}`;
+}
+
+function addRealizedTrade() {
+    const tab = state.tabs[state.activeTabIndex];
+    if (!tab.realizedTrades) tab.realizedTrades = [];
+    const buy = parseFloat(document.getElementById('r-buy').value);
+    const sell = parseFloat(document.getElementById('r-sell').value);
+    const qty = parseFloat(document.getElementById('r-qty').value);
+    if (!buy || !sell || !qty) { showToast('Fill all 3 fields'); return; }
+    tab.realizedTrades.push({ buy, sell, qty });
+    save();
+    document.getElementById('r-buy').value = '';
+    document.getElementById('r-sell').value = '';
+    document.getElementById('r-qty').value = '';
+    renderRealizedContent(tab);
+    updateRealizedSummaryLabel(tab);
+    showToast('Trade added');
+}
+
+function removeRealizedTrade(i) {
+    const tab = state.tabs[state.activeTabIndex];
+    tab.realizedTrades.splice(i, 1);
+    save();
+    renderRealizedContent(tab);
+    updateRealizedSummaryLabel(tab);
+}
+
+// ─────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────
+function exportJSON() {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state));
+    const dl = document.createElement('a');
+    dl.setAttribute("href", dataStr);
+    dl.setAttribute("download", `crypto_ladder_backup_${new Date().toISOString().slice(0,10)}.json`);
+    dl.click();
+    showToast('Backup downloaded');
+}
+
+function triggerRestore() { document.getElementById('restore-file').click(); }
+
+function importJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        try {
+            let imported = JSON.parse(e.target.result);
+            if (imported.tabs) {
+                if (!imported.tabs.some(t => t.isSummary))
+                    imported.tabs.push({ name: 'SUMMARY', entries: [], currentPrice: '', realizedTrades: [], isSummary: true });
+                imported.tabs.forEach(t => { if (!t.realizedTrades) t.realizedTrades = []; });
+                state = imported;
+                if (!state.theme) state.theme = 'dark';
+                save(); applyTheme(); renderTabs(); render();
+                showToast('Data restored successfully!');
+            }
+        } catch(err) { showToast('Error reading backup file'); }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+}
+
+function screenshotMode() {
+    document.getElementById('main-body').classList.add('hide-ui');
+    showToast('Take your screenshot now!', 3000);
+    setTimeout(() => document.getElementById('main-body').classList.remove('hide-ui'), 3500);
+}
+
+// ─────────────────────────────────────────
+// BINANCE API IMPORT
+// ─────────────────────────────────────────
+
+function openBinanceModal() {
+    document.getElementById('binance-modal').classList.remove('hidden');
+    // Load saved key if exists
+    const saved = localStorage.getItem('bn_api_key');
+    if (saved) {
+        try {
+            const { apiKey } = JSON.parse(saved);
+            document.getElementById('bn-saved-indicator').classList.remove('hidden');
+            document.getElementById('bn-saved-key-label').textContent = apiKey.slice(0,8) + '••••••••' + apiKey.slice(-4);
+            document.getElementById('bn-save-key').checked = true;
+        } catch(e) {}
+    }
+}
+
+function closeBinanceModal(e) {
+    if (e.target === document.getElementById('binance-modal'))
+        document.getElementById('binance-modal').classList.add('hidden');
+}
+
+function setBnTab(tab) {
+    const isImport = tab === 'import';
+    document.getElementById('bn-panel-import').classList.toggle('hidden', !isImport);
+    document.getElementById('bn-panel-guide').classList.toggle('hidden', isImport);
+    document.getElementById('bn-tab-import').style.background = isImport ? 'var(--yellow)' : 'transparent';
+    document.getElementById('bn-tab-import').style.color = isImport ? '#000' : 'var(--text-dim)';
+    document.getElementById('bn-tab-guide').style.background = !isImport ? 'var(--yellow)' : 'transparent';
+    document.getElementById('bn-tab-guide').style.color = !isImport ? '#000' : 'var(--text-dim)';
+}
+
+function toggleKeyVis(inputId, btnId) {
+    const input = document.getElementById(inputId);
+    input.type = input.type === 'password' ? 'text' : 'password';
+    document.getElementById(btnId).textContent = input.type === 'password' ? '👁' : '🙈';
+}
+
+function clearSavedKey() {
+    localStorage.removeItem('bn_api_key');
+    document.getElementById('bn-saved-indicator').classList.add('hidden');
+    document.getElementById('bn-api-key').value = '';
+    document.getElementById('bn-secret-key').value = '';
+    document.getElementById('bn-save-key').checked = false;
+    showToast('تم حذف الـ API Key');
+}
+
+function setBnStatus(msg, color = 'var(--text-dim)') {
+    const el = document.getElementById('bn-status');
+    el.textContent = msg;
+    el.style.color = color;
+    el.classList.remove('hidden');
+}
+
+// HMAC-SHA256 signature using Web Crypto API
+async function hmacSHA256(secret, message) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+        'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    );
+    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+    return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function binanceSigned(endpoint, params, apiKey, secret) {
+    const ts = Date.now();
+    const query = new URLSearchParams({ ...params, timestamp: ts }).toString();
+    const sig = await hmacSHA256(secret, query);
+    const url = `https://api.binance.com${endpoint}?${query}&signature=${sig}`;
+    const res = await fetch(url, { headers: { 'X-MBX-APIKEY': apiKey } });
+    return res.json();
+}
+
+async function runBinanceImport() {
+    const apiKey = document.getElementById('bn-api-key').value.trim()
+        || (() => { try { return JSON.parse(localStorage.getItem('bn_api_key') || '{}').apiKey || ''; } catch(e) { return ''; } })();
+    const secret = document.getElementById('bn-secret-key').value.trim()
+        || (() => { try { return JSON.parse(localStorage.getItem('bn_api_key') || '{}').secret || ''; } catch(e) { return ''; } })();
+
+    if (!apiKey || !secret) { setBnStatus('أدخل API Key و Secret Key أولاً', 'var(--red)'); return; }
+
+    const mode = document.querySelector('input[name="bn-mode"]:checked').value;
+    const importMode = document.querySelector('input[name="bn-import-mode"]:checked').value;
+    const minVal = parseFloat(document.getElementById('bn-min-val').value) || 0;
+    const saveKey = document.getElementById('bn-save-key').checked;
+
+    const btn = document.getElementById('bn-import-btn');
+    btn.innerHTML = '<span class="spinner"></span> جاري الاستيراد...';
+    btn.disabled = true;
+    document.getElementById('bn-preview').classList.add('hidden');
+    setBnStatus('', 'var(--text-dim)');
+
+    try {
+        // Save key if requested
+        if (saveKey) {
+            localStorage.setItem('bn_api_key', JSON.stringify({ apiKey, secret }));
+        }
+
+        if (mode === 'spot') {
+            await importSpotBalances(apiKey, secret, minVal, importMode);
+        } else {
+            await importMyTrades(apiKey, secret, minVal, importMode);
+        }
+
+    } catch(err) {
+        setBnStatus('خطأ: ' + (err.message || 'تحقق من الـ API Key'), 'var(--red)');
+    }
+
+    btn.innerHTML = '⚡ استيراد الآن';
+    btn.disabled = false;
+}
+
+async function importSpotBalances(apiKey, secret, minVal, importMode) {
+    setBnStatus('⏳ جاري جلب الأرصدة...', 'var(--text-dim)');
+
+    // Get account info
+    const account = await binanceSigned('/api/v3/account', {}, apiKey, secret);
+    if (account.code) { setBnStatus('خطأ Binance: ' + account.msg, 'var(--red)'); return; }
+
+    // Filter non-zero balances
+    const balances = account.balances.filter(b => {
+        const free = parseFloat(b.free) || 0;
+        const locked = parseFloat(b.locked) || 0;
+        return (free + locked) > 0 && b.asset !== 'USDT' && b.asset !== 'BUSD' && b.asset !== 'USDC';
+    });
+
+    if (!balances.length) { setBnStatus('لا توجد أرصدة Spot', 'var(--yellow)'); return; }
+
+    // Get current prices to filter by min value
+    setBnStatus('⏳ جاري جلب الأسعار...', 'var(--text-dim)');
+    const pricesRes = await fetch('https://api.binance.com/api/v3/ticker/price');
+    const prices = await pricesRes.json();
+    const priceMap = {};
+    prices.forEach(p => { priceMap[p.symbol] = parseFloat(p.price); });
+
+    // Build coin list
+    const coins = [];
+    for (const b of balances) {
+        const qty = parseFloat(b.free) + parseFloat(b.locked);
+        const symbol = b.asset + 'USDT';
+        const price = priceMap[symbol] || 0;
+        const value = qty * price;
+        if (value < minVal) continue;
+        coins.push({ symbol, qty, price, asset: b.asset, value });
+    }
+
+    if (!coins.length) { setBnStatus(`لا توجد عملات بقيمة أكبر من $${minVal}`, 'var(--yellow)'); return; }
+
+    // Now get avg entry from trade history for each coin
+    setBnStatus(`⏳ جاري جلب متوسط الدخول لـ ${coins.length} عملة...`, 'var(--text-dim)');
+    const results = [];
+    for (const coin of coins) {
+        try {
+            const trades = await binanceSigned('/api/v3/myTrades', { symbol: coin.symbol, limit: 500 }, apiKey, secret);
+            let totalCost = 0, totalQty = 0;
+            if (Array.isArray(trades)) {
+                trades.forEach(t => {
+                    if (t.isBuyer) {
+                        totalCost += parseFloat(t.price) * parseFloat(t.qty);
+                        totalQty += parseFloat(t.qty);
+                    }
+                });
+            }
+            const avgEntry = totalQty > 0 ? totalCost / totalQty : coin.price;
+            results.push({ ...coin, avgEntry, tradeCount: Array.isArray(trades) ? trades.filter(t => t.isBuyer).length : 0 });
+        } catch(e) {
+            results.push({ ...coin, avgEntry: coin.price, tradeCount: 0 });
+        }
+    }
+
+    applyImport(results, importMode);
+}
+
+async function importMyTrades(apiKey, secret, minVal, importMode) {
+    setBnStatus('⏳ هذا الوضع يتطلب معرفة رموز العملات مسبقاً...', 'var(--text-dim)');
+
+    // Get balances first to know which symbols to query
+    const account = await binanceSigned('/api/v3/account', {}, apiKey, secret);
+    if (account.code) { setBnStatus('خطأ Binance: ' + account.msg, 'var(--red)'); return; }
+
+    const balances = account.balances.filter(b => {
+        const total = parseFloat(b.free) + parseFloat(b.locked);
+        return total > 0 && !['USDT','BUSD','USDC','BNB'].includes(b.asset);
+    });
+
+    const pricesRes = await fetch('https://api.binance.com/api/v3/ticker/price');
+    const prices = await pricesRes.json();
+    const priceMap = {};
+    prices.forEach(p => { priceMap[p.symbol] = parseFloat(p.price); });
+
+    const results = [];
+    for (const b of balances) {
+        const symbol = b.asset + 'USDT';
+        const qty = parseFloat(b.free) + parseFloat(b.locked);
+        const price = priceMap[symbol] || 0;
+        if (qty * price < minVal) continue;
+
+        try {
+            const trades = await binanceSigned('/api/v3/myTrades', { symbol, limit: 1000 }, apiKey, secret);
+            if (!Array.isArray(trades) || !trades.length) continue;
+
+            // Build entries per trade (buy trades only)
+            const buyTrades = trades.filter(t => t.isBuyer);
+            let totalCost = 0, totalQty = 0;
+            buyTrades.forEach(t => {
+                totalCost += parseFloat(t.price) * parseFloat(t.qty);
+                totalQty += parseFloat(t.qty);
+            });
+            const avgEntry = totalQty > 0 ? totalCost / totalQty : price;
+            results.push({ symbol, qty, price, asset: b.asset, value: qty * price, avgEntry, tradeCount: buyTrades.length });
+        } catch(e) {
+            results.push({ symbol, qty, price, asset: b.asset, value: qty * price, avgEntry: price, tradeCount: 0 });
+        }
+    }
+
+    if (!results.length) { setBnStatus('لا توجد صفقات في آخر 90 يوم', 'var(--yellow)'); return; }
+    applyImport(results, importMode);
+}
+
+function applyImport(results, importMode) {
+    const summaryIdx = state.tabs.findIndex(t => t.isSummary);
+
+    if (importMode === 'replace') {
+        // Keep only summary tab
+        state.tabs = state.tabs.filter(t => t.isSummary);
+    }
+
+    let added = 0, updated = 0;
+    for (const coin of results) {
+        const existingIdx = state.tabs.findIndex(t => !t.isSummary && t.name === coin.symbol);
+        const newEntry = { price: coin.avgEntry.toString(), qty: coin.qty.toString() };
+
+        if (existingIdx >= 0 && importMode === 'merge') {
+            // Add as new entry to existing tab
+            state.tabs[existingIdx].entries.push(newEntry);
+            state.tabs[existingIdx].currentPrice = coin.price;
+            updated++;
+        } else if (existingIdx < 0) {
+            // Create new tab
+            const insertAt = state.tabs.findIndex(t => t.isSummary);
+            state.tabs.splice(insertAt, 0, {
+                name: coin.symbol,
+                entries: [newEntry],
+                currentPrice: coin.price,
+                realizedTrades: [],
+                isSummary: false
+            });
+            added++;
+        }
+    }
+
+    save();
+    renderTabs();
+    render();
+
+    // Show preview
+    const preview = document.getElementById('bn-preview');
+    preview.classList.remove('hidden');
+    preview.innerHTML = `
+        <div class="rounded-xl p-3 mt-2" style="background:rgba(46,189,133,0.1);border:1px solid rgba(46,189,133,0.3)">
+            <p class="text-xs font-black mb-2" style="color:var(--green)">✅ تم الاستيراد بنجاح</p>
+            <div class="space-y-1 text-[11px]" style="color:var(--text-dim)">
+                ${added > 0 ? `<p>➕ ${added} عملة جديدة أضيفت</p>` : ''}
+                ${updated > 0 ? `<p>🔄 ${updated} عملة تم تحديثها</p>` : ''}
+                <p class="mt-2 text-[10px]">العملات: ${results.map(r => r.asset).join(', ')}</p>
+            </div>
+        </div>
+        ${results.map(r => `
+            <div class="flex justify-between items-center py-2" style="border-bottom:1px solid var(--border);font-size:11px">
+                <span class="font-bold" style="color:var(--yellow)">${r.asset}</span>
+                <span style="color:var(--text-dim)">Qty: ${smartQty(r.qty)}</span>
+                <span style="color:var(--text-dim)">Avg: ${smartFormat(r.avgEntry)}</span>
+                <span style="color:var(--green)">${smartFormat(r.value)}</span>
+            </div>`).join('')}
+    `;
+    lastSyncTime = Date.now();
+    updateSyncBar();
+    setBnStatus('', '');
+}
+
+// ─────────────────────────────────────────
+// API AUTO-SYNC
+// ─────────────────────────────────────────
+let apiSyncTimer = null;
+let lastSyncTime = null;
+
+function getSavedApiKeys() {
+    try {
+        const saved = localStorage.getItem('bn_api_key');
+        if (!saved) return null;
+        return JSON.parse(saved);
+    } catch(e) { return null; }
+}
+
+function updateSyncBar() {
+    const keys = getSavedApiKeys();
+    const bar = document.getElementById('api-sync-bar');
+    if (!keys) { bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+
+    const dot = document.getElementById('api-sync-dot');
+    const sub = document.getElementById('api-sync-sub');
+
+    if (lastSyncTime) {
+        const mins = Math.floor((Date.now() - lastSyncTime) / 60000);
+        const timeStr = mins === 0 ? 'الآن' : `منذ ${mins} دقيقة`;
+        sub.textContent = `آخر مزامنة: ${timeStr}`;
+        dot.style.background = 'var(--green)';
+    } else {
+        sub.textContent = 'لم يتم المزامنة بعد';
+        dot.style.background = 'var(--yellow)';
+    }
+
+    // Update "last sync" every minute
+    setTimeout(updateSyncBar, 60000);
+}
+
+function setApiAutoInterval() {
+    const minutes = parseInt(document.getElementById('api-auto-interval').value);
+    if (apiSyncTimer) { clearInterval(apiSyncTimer); apiSyncTimer = null; }
+    if (minutes > 0) {
+        apiSyncTimer = setInterval(() => silentApiSync(), minutes * 60000);
+        showToast(`مزامنة تلقائية كل ${minutes} دقيقة`);
+    } else {
+        showToast('تم إيقاف المزامنة التلقائية');
+    }
+    localStorage.setItem('bn_auto_interval', minutes.toString());
+}
+
+async function silentApiSync() {
+    const keys = getSavedApiKeys();
+    if (!keys) return;
+
+    const btn = document.getElementById('api-sync-btn');
+    const sub = document.getElementById('api-sync-sub');
+    if (btn) { btn.innerHTML = '<span class="spinner"></span>'; btn.disabled = true; }
+    if (sub) sub.textContent = 'جاري المزامنة...';
+
+    try {
+        // 1. Sync positions from Binance
+        const account = await binanceSigned('/api/v3/account', {}, keys.apiKey, keys.secret);
+        if (account.code) throw new Error(account.msg);
+
+        const balances = account.balances.filter(b => {
+            const total = parseFloat(b.free) + parseFloat(b.locked);
+            return total > 0 && !['USDT','BUSD','USDC'].includes(b.asset);
+        });
+
+        const pricesRes = await fetch('https://api.binance.com/api/v3/ticker/price');
+        const prices = await pricesRes.json();
+        const priceMap = {};
+        prices.forEach(p => { priceMap[p.symbol] = parseFloat(p.price); });
+
+        // 2. Update current prices for all existing tabs
+        state.tabs.forEach(tab => {
+            if (tab.isSummary) return;
+            const price = priceMap[tab.name];
+            if (price) tab.currentPrice = price;
+        });
+
+        // 3. Check for NEW coins not yet in tabs
+        const newCoins = [];
+        for (const b of balances) {
+            const symbol = b.asset + 'USDT';
+            const qty = parseFloat(b.free) + parseFloat(b.locked);
+            const price = priceMap[symbol] || 0;
+            if (qty * price < 1) continue; // skip dust
+            const exists = state.tabs.some(t => !t.isSummary && t.name === symbol);
+            if (!exists) {
+                // Fetch avg entry for new coin
+                try {
+                    const trades = await binanceSigned('/api/v3/myTrades', { symbol, limit: 500 }, keys.apiKey, keys.secret);
+                    let tC = 0, tQ = 0;
+                    if (Array.isArray(trades)) {
+                        trades.filter(t => t.isBuyer).forEach(t => {
+                            tC += parseFloat(t.price) * parseFloat(t.qty);
+                            tQ += parseFloat(t.qty);
+                        });
+                    }
+                    const avgEntry = tQ > 0 ? tC / tQ : price;
+                    newCoins.push({ symbol, qty, avgEntry, price });
+                } catch(e) {
+                    newCoins.push({ symbol, qty, avgEntry: price, price });
+                }
+            }
+        }
+
+        // 4. Add new coins as new tabs
+        if (newCoins.length) {
+            const summaryIdx = state.tabs.findIndex(t => t.isSummary);
+            newCoins.forEach(coin => {
+                state.tabs.splice(summaryIdx, 0, {
+                    name: coin.symbol,
+                    entries: [{ price: coin.avgEntry.toString(), qty: coin.qty.toString() }],
+                    currentPrice: coin.price,
+                    realizedTrades: [],
+                    isSummary: false
+                });
+            });
+            showToast(`${newCoins.length} عملة جديدة اكتُشفت وأضيفت`);
+        }
+
+        lastSyncTime = Date.now();
+        save();
+        renderTabs();
+        render();
+        updateSyncBar();
+
+    } catch(err) {
+        if (sub) sub.textContent = 'فشلت المزامنة: ' + (err.message || 'خطأ');
+    }
+
+    if (btn) { btn.innerHTML = '↻ Sync'; btn.disabled = false; }
+}
+
+async function manualApiSync() {
+    const keys = getSavedApiKeys();
+    if (!keys) {
+        openBinanceModal();
+        showToast('أدخل API Key أولاً', 2500);
+        return;
+    }
+    await silentApiSync();
+    showToast('تمت المزامنة ✅');
+}
+
+async function initApiSync() {
+    const keys = getSavedApiKeys();
+    updateSyncBar();
+    if (!keys) return;
+
+    // Restore auto-interval preference
+    const savedInterval = localStorage.getItem('bn_auto_interval');
+    if (savedInterval) {
+        const el = document.getElementById('api-auto-interval');
+        if (el) el.value = savedInterval;
+        const mins = parseInt(savedInterval);
+        if (mins > 0) {
+            apiSyncTimer = setInterval(() => silentApiSync(), mins * 60000);
+        }
+    }
+
+    // Auto-sync on page load if key exists
+    showToast('جاري المزامنة مع Binance...', 2000);
+    await silentApiSync();
+}
+
+// ─────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────
+async function init() {
+    await initDB();
+
+    let saved = await loadFromDB();
+    if (!saved) saved = localStorage.getItem('ladder_binance_v2') || localStorage.getItem('ladder_binance_v1');
+
+    if (saved) {
+        try {
+            const parsed = JSON.parse(saved);
+            if (parsed.tabs) {
+                if (!parsed.tabs.some(t => t.isSummary))
+                    parsed.tabs.push({ name: 'SUMMARY', entries: [], currentPrice: '', realizedTrades: [], isSummary: true });
+                parsed.tabs.forEach(t => { if (!t.realizedTrades) t.realizedTrades = []; });
+                if (!parsed.theme) parsed.theme = 'dark';
+                state = parsed;
+            }
+        } catch(e) {}
+    }
+
+    window.addEventListener('beforeunload', () => {
+        const data = JSON.stringify(state);
+        try { localStorage.setItem('ladder_binance_v2', data); } catch(e) {}
+        if (db) {
+            try {
+                const tx = db.transaction(DB_STORE, 'readwrite');
+                tx.objectStore(DB_STORE).put(data, 'main');
+            } catch(e) {}
+        }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            save();
+        } else if (document.visibilityState === 'visible') {
+            // Re-sync when user comes back to the app (tab/phone switch)
+            const keys = getSavedApiKeys();
+            if (keys && lastSyncTime) {
+                const minsSinceSync = (Date.now() - lastSyncTime) / 60000;
+                if (minsSinceSync > 5) silentApiSync(); // only if >5 min since last sync
+            }
+        }
+    });
+
+    applyTheme();
+    renderTabs();
+    render();
+    // Start API auto-sync (after render so UI is ready)
+    setTimeout(initApiSync, 800);
+}
+
+init();
+</script>
+</body>
+</html>
